@@ -95,6 +95,14 @@ class AIService:
             pass
         return 68.4  # measured test accuracy of the bundled ensemble model
 
+    def model_accuracy_older(self):
+        """Accuracy on test patients aged 60+, the people EDRAS is meant for (None if not measured)."""
+        if self.cnn_predictor is not None:
+            v = self.cnn_predictor.meta.get("metrics", {}).get("test_scan_accuracy_age60plus")
+            if v is not None:
+                return round(float(v) * 100, 1)
+        return None
+
     def model_name(self) -> str:
         return 'EfficientNet-B0 CNN' if self.cnn_predictor is not None else 'RF + GBM ensemble (17 features)'
 

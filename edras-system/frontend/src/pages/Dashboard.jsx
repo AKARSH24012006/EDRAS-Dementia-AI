@@ -165,6 +165,9 @@ export default function Dashboard({ setActiveTab, theme }) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">{stats.model_name ? `${stats.model_name}, held-out test set` : 'Held-out test accuracy'}</p>
+          {stats.model_accuracy_60plus != null && (
+            <p className="text-xs text-amber-700 dark:text-amber-400 mt-1 font-bold">{stats.model_accuracy_60plus}% for patients aged 60+</p>
+          )}
         </div>
 
       </div>
