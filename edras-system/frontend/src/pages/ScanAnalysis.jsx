@@ -9,14 +9,17 @@ import Brain3DVisualizer from '../components/Brain3DVisualizer';
 
 export default function ScanAnalysis({ theme }) {
   const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [imageMeta, setImageMeta] = useState(null);
 
-  const [patientName, setPatientName] = useState('Eleanor Vance');
-  const [patientAge, setPatientAge] = useState(74);
+  const [patientName, setPatientName] = useState('');
+  const [patientAge, setPatientAge] = useState('');
   const [gender, setGender] = useState('Female');
-  const [mmseScore, setMmseScore] = useState(24);
-  const [mocaScore, setMocaScore] = useState(22);
+  // Left empty unless the person really has a test score: the model uses them when given.
+  const [mmseScore, setMmseScore] = useState('');
+  const [mocaScore, setMocaScore] = useState('');
+  const [analysisInfo, setAnalysisInfo] = useState(null);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
@@ -31,8 +34,13 @@ export default function ScanAnalysis({ theme }) {
 
   const fileInputRef = useRef(null);
 
-  const handleFileSelect = (file) => {
+  const handleFileSelect = (fileOrList) => {
+    const list = Array.from(fileOrList?.length !== undefined && !(fileOrList instanceof Blob) ? fileOrList : [fileOrList])
+      .filter((f) => f && f.type?.startsWith('image/'))
+      .slice(0, 8);
+    const file = list[0];
     if (!file) return;
+    setSelectedFiles(list);
     setSelectedFile(file);
     setResult(null);
     setErrorMsg('');
@@ -55,7 +63,7 @@ export default function ScanAnalysis({ theme }) {
   const handleDrop = (e) => {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileSelect(e.dataTransfer.files[0]);
+      handleFileSelect(e.dataTransfer.files);
     }
   };
 
@@ -72,6 +80,7 @@ export default function ScanAnalysis({ theme }) {
       setProbs(data.class_probabilities || probabilities(data.scan.dementia_risk_score));
       setSource(src);
       setInputWarning(data.input_warning || null);
+      setAnalysisInfo({ slices: data.slices_used || 1, inputs: data.inputs_used || 'image' });
       setAnalyzing(false);
     };
 
@@ -85,8 +94,9 @@ export default function ScanAnalysis({ theme }) {
 
     try {
       const formData = new FormData();
-      if (selectedFile) formData.append('file', selectedFile);
-      formData.append('patient_name', patientName);
+      (selectedFiles.length ? selectedFiles : selectedFile ? [selectedFile] : []).forEach((f) => formData.append('files', f));
+      if (mmseScore !== '') formData.append('mmse', mmseScore);
+      formData.append('patient_name', patientName || 'Anonymous Patient');
       formData.append('patient_age', patientAge);
       formData.append('gender', gender);
       const response = await http.post('/api/assessments/analyze-mri', formData, { timeout: 60000 });
@@ -100,14 +110,15 @@ export default function ScanAnalysis({ theme }) {
       }
       if (isNetworkError(err)) markOffline();
       // Backend unreachable: estimate from this image's real pixel statistics, clearly labelled as demo.
-      await finish(await demoAnalyze({ file: selectedFile, patientName, patientAge, gender }), 'demo');
+      await finish(await demoAnalyze({ file: selectedFile, patientName: patientName || 'Anonymous Patient', patientAge: patientAge || 70, gender }), 'demo');
     }
   };
 
   const loadSampleScan = async (atrophy) => handleFileSelect(await makeSampleScan(atrophy));
 
   // MMSE (normal >= 24) and MoCA (normal >= 26) vs. the imaging result
-  const cognitiveFlag = Number(mmseScore) < 24 || Number(mocaScore) < 26;
+  const hasCognitive = mmseScore !== '' || mocaScore !== '';
+  const cognitiveFlag = (mmseScore !== '' && Number(mmseScore) < 24) || (mocaScore !== '' && Number(mocaScore) < 26);
   const imagingFlag = result ? result.dementia_risk_score >= 50 : false;
   const delta = result && previous ? result.dementia_risk_score - previous.dementia_risk_score : null;
 
@@ -161,6 +172,8 @@ export default function ScanAnalysis({ theme }) {
                 <input
                   type="text"
                   value={patientName}
+                  placeholder="Optional"
+
                   onChange={(e) => setPatientName(e.target.value)}
                   className="w-full bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-medium"
                 />
@@ -171,6 +184,8 @@ export default function ScanAnalysis({ theme }) {
                 <input
                   type="number"
                   value={patientAge}
+                  placeholder="e.g. 72"
+
                   onChange={(e) => setPatientAge(e.target.value)}
                   className="w-full bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-medium"
                 />
@@ -196,6 +211,8 @@ export default function ScanAnalysis({ theme }) {
                   max="30"
                   min="0"
                   value={mmseScore}
+                  placeholder="If known"
+
                   onChange={(e) => setMmseScore(e.target.value)}
                   className="w-full bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-medium"
                 />
@@ -208,6 +225,8 @@ export default function ScanAnalysis({ theme }) {
                   max="30"
                   min="0"
                   value={mocaScore}
+                  placeholder="If known"
+
                   onChange={(e) => setMocaScore(e.target.value)}
                   className="w-full bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-medium"
                 />
@@ -231,7 +250,8 @@ export default function ScanAnalysis({ theme }) {
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                onChange={(e) => handleFileSelect(e.target.files[0])}
+                multiple
+                onChange={(e) => handleFileSelect(e.target.files)}
                 className="hidden"
               />
 
@@ -245,7 +265,7 @@ export default function ScanAnalysis({ theme }) {
                       </div>
                     )}
                   </div>
-                  <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">{selectedFile ? selectedFile.name : 'OAS1_0028_MR1_100.jpg'}</p>
+                  <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">{selectedFile ? selectedFile.name : 'OAS1_0028_MR1_100.jpg'}{selectedFiles.length > 1 ? ` + ${selectedFiles.length - 1} more slice${selectedFiles.length > 2 ? 's' : ''}` : ''}</p>
                   {imageMeta && (
                     <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       Res: {imageMeta.width}x{imageMeta.height} px • Size: {imageMeta.sizeKB} KB
@@ -259,7 +279,7 @@ export default function ScanAnalysis({ theme }) {
                   </div>
                   <div>
                     <p className="text-sm font-extrabold text-slate-900 dark:text-white">Click or Drag Brain MRI Scan File</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">Supports JPG, PNG, DICOM image formats</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">JPG or PNG axial slices. Select 3–5 slices of the same scan for a more reliable result.</p>
                   </div>
                 </div>
               )}
@@ -332,7 +352,7 @@ export default function ScanAnalysis({ theme }) {
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono font-medium">
                   <span>0% (Healthy Control)</span>
-                  <span>Model Confidence: {result.confidence_interval}%</span>
+                  <span>Model Confidence: {result.confidence_interval}%{analysisInfo && source === 'model' ? ` · ${analysisInfo.slices} slice${analysisInfo.slices > 1 ? 's' : ''}${analysisInfo.inputs !== 'image' ? ` + ${analysisInfo.inputs.replace('image+', '').replace(/\+/g, ', ')}` : ''}` : ''}</span>
                   <span>100% (Severe Dementia)</span>
                 </div>
               </div>
@@ -379,9 +399,9 @@ export default function ScanAnalysis({ theme }) {
                     )}
                   </div>
                   <div className="text-xs">
-                    <p className="font-bold text-slate-500 dark:text-slate-400">Imaging vs. MMSE {mmseScore} / MoCA {mocaScore}</p>
+                    <p className="font-bold text-slate-500 dark:text-slate-400">Imaging vs. memory tests{hasCognitive ? ` (MMSE ${mmseScore || '–'} / MoCA ${mocaScore || '–'})` : ''}</p>
                     <p className="font-black text-slate-900 dark:text-white mt-0.5">
-                      {imagingFlag === cognitiveFlag
+                      {!hasCognitive ? 'Enter an MMSE or MoCA score to compare the scan with memory testing.' : imagingFlag === cognitiveFlag
                         ? (imagingFlag ? 'Concordant: both imaging and cognitive scores indicate impairment.' : 'Concordant: imaging and cognitive scores are both within normal limits.')
                         : imagingFlag
                           ? 'Discordant: imaging shows change but cognitive scores are normal. Consider early-stage pathology; repeat testing.'

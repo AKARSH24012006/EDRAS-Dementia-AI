@@ -98,6 +98,17 @@ class AIService:
     def model_name(self) -> str:
         return 'EfficientNet-B0 CNN' if self.cnn_predictor is not None else 'RF + GBM ensemble (17 features)'
 
+    def predict_scan(self, paths, age=None, male=None, mmse=None) -> Dict[str, Any]:
+        """Several slices of one scan plus optional age/sex/MMSE. Falls back to single-slice prediction."""
+        if self.cnn_predictor is not None and paths:
+            try:
+                feats = MRITissueFeatureExtractor.extract_from_image(paths[0])
+                return self.cnn_predictor.predict_mri(paths[0], features=feats, extra_inputs=paths[1:],
+                                                      age=age, male=male, mmse=mmse)
+            except Exception as e:
+                logger.error(f"CNN multi-slice prediction failed: {e}. Falling back to single slice.")
+        return self.predict_mri(paths[0])
+
     def predict_mri(self, img_input: Union[str, Path, Image.Image, np.ndarray]) -> Dict[str, Any]:
         """
         Runs clinical MRI analysis through the trained ensemble pipeline.

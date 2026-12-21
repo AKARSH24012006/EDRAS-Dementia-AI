@@ -62,36 +62,47 @@ def analyze_mri():
     regional tissue atrophy metrics, saves scan entry into database, and returns analysis JSON.
     """
     try:
-        file = request.files.get('file') or request.files.get('mri_file')
+        files = [f for f in request.files.getlist('files') if f and f.filename]
+        if not files:
+            single = request.files.get('file') or request.files.get('mri_file')
+            files = [single] if single and single.filename else []
+        files = files[:8]  # slices of one scan
         patient_name = request.form.get('patient_name', 'Anonymous Patient')
         patient_age = request.form.get('patient_age', type=int, default=70)
         gender = request.form.get('gender', 'Unspecified')
+        mmse = request.form.get('mmse', type=float)
+        if mmse is not None and not 0 <= mmse <= 30:
+            mmse = None
+        age_for_model = patient_age if request.form.get('patient_age') else None
+        male = True if gender == 'Male' else False if gender == 'Female' else None
 
         upload_dir = current_app.config.get('UPLOAD_FOLDER', 'uploads')
         os.makedirs(upload_dir, exist_ok=True)
 
-        if file and file.filename != '':
-            filename = werkzeug.utils.secure_filename(file.filename)
+        if files:
             allowed_exts = {'jpg', 'jpeg', 'png', 'dicom', 'dcm'}
-            ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
-            if ext not in allowed_exts:
-                return jsonify({'status': 'error', 'error': f'Invalid file format .{ext}. Allowed medical scan formats: JPG, PNG, DICOM.'}), 400
-
+            saved = []
             timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-            safe_filename = f"{timestamp}_{filename}"
-            save_path = os.path.join(upload_dir, safe_filename)
-            file.save(save_path)
+            for i, file in enumerate(files):
+                filename = werkzeug.utils.secure_filename(file.filename)
+                ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+                if ext not in allowed_exts:
+                    return jsonify({'status': 'error', 'error': f'Invalid file format .{ext}. Allowed medical scan formats: JPG, PNG, DICOM.'}), 400
+                save_path = os.path.join(upload_dir, f"{timestamp}_{i}_{filename}")
+                file.save(save_path)
+                saved.append(save_path)
 
-            # Run real ML model prediction on the saved file
+            # Run real ML model prediction on the saved slices
             try:
-                pred = ai_service_instance.predict_mri(save_path)
+                pred = ai_service_instance.predict_scan(saved, age=age_for_model, male=male, mmse=mmse)
             finally:
                 if PUBLIC_DEMO:  # don't keep strangers' medical images on the server
-                    try:
-                        os.remove(save_path)
-                    except OSError:
-                        pass
-            scan_filename = safe_filename
+                    for path in saved:
+                        try:
+                            os.remove(path)
+                        except OSError:
+                            pass
+            scan_filename = os.path.basename(saved[0]) if len(saved) == 1 else f"{os.path.basename(saved[0])} (+{len(saved) - 1} slices)"
         else:
             # Fallback simulated array for demonstration / quick API test
             scan_filename = "simulated_scan_benchmark.jpg"
@@ -133,6 +144,8 @@ def analyze_mri():
             'class_probabilities': pred.get('class_probabilities', {}),
             'model': pred.get('model', 'ensemble'),
             'input_warning': pred.get('input_warning'),
+            'slices_used': pred.get('slices_used', 1),
+            'inputs_used': pred.get('inputs_used', 'image'),
             'biomarker_features': pred.get('features', {}),
             'message': f'MRI Scan analyzed successfully. Diagnosis: {stage} ({risk_score:.1f}% risk score).'
         }), 200
