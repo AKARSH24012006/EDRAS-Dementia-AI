@@ -1,0 +1,103 @@
+{
+  "model": "EfficientNet-B0 (ImageNet pretrained, fine-tuned, calibrated)",
+  "classes": [
+    "Non Demented",
+    "Very Mild Dementia",
+    "Mild Dementia",
+    "Moderate Dementia"
+  ],
+  "severity": [
+    5.0,
+    35.0,
+    65.0,
+    92.0
+  ],
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "grayscale_to_rgb": true,
+  "train_aspect_ratio": 2.0,
+  "temperature": 1.45,
+  "tta": "horizontal flip, baked into ONNX",
+  "metrics": {
+    "test_slice_accuracy": 0.735,
+    "test_slice_macro_f1": 0.3905,
+    "test_scan_accuracy": 0.7778,
+    "test_patients": 53,
+    "test_scans": 54,
+    "test_images": 12505,
+    "per_class_recall": {
+      "Non Demented": 0.8411097099621689,
+      "Very Mild Dementia": 0.4889103182256509,
+      "Mild Dementia": 0.2578241430700447,
+      "Moderate Dementia": 0.0
+    },
+    "split": "patient-wise (no patient in both train and test)"
+  },
+  "datasets": [
+    "ninadaithal/imagesoasis"
+  ],
+  "slice_range": [
+    100,
+    160
+  ],
+  "trained_at": "2026-12-21T09:30:20.772283Z",
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.1871,
+      "val_acc": 0.5838,
+      "val_f1": 0.2917
+    },
+    {
+      "epoch": 2,
+      "loss": 0.4411,
+      "val_acc": 0.7551,
+      "val_f1": 0.4283
+    },
+    {
+      "epoch": 3,
+      "loss": 0.2805,
+      "val_acc": 0.7758,
+      "val_f1": 0.5497
+    },
+    {
+      "epoch": 4,
+      "loss": 0.2417,
+      "val_acc": 0.7922,
+      "val_f1": 0.5358
+    },
+    {
+      "epoch": 5,
+      "loss": 0.2192,
+      "val_acc": 0.7829,
+      "val_f1": 0.4949
+    },
+    {
+      "epoch": 6,
+      "loss": 0.2117,
+      "val_acc": 0.7879,
+      "val_f1": 0.4999
+    },
+    {
+      "epoch": 7,
+      "loss": 0.2059,
+      "val_acc": 0.7891,
+      "val_f1": 0.476
+    },
+    {
+      "epoch": 8,
+      "loss": 0.2058,
+      "val_acc": 0.7822,
+      "val_f1": 0.4771
+    }
+  ]
+}
