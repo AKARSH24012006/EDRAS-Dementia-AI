@@ -4,7 +4,7 @@ import { ShieldAlert, Lock, ArrowLeft, LogIn, HeartPulse } from 'lucide-react';
 export default function AccessDenied({ onReturnToPatientSpace, onSwitchToDoctorLogin }) {
   return (
     <div className="min-h-[70vh] flex items-center justify-center p-6">
-      <div className="max-w-md w-full med-panel p-8 rounded-3xl border border-rose-300/70 dark:border-rose-900/50 shadow-2xl text-center relative overflow-hidden med-card-3d no-tilt">
+      <div className="max-w-md w-full med-panel p-8 rounded-2xl border border-rose-300/70 dark:border-rose-900/50 shadow-2xl text-center relative overflow-hidden med-card-3d no-tilt">
         
         {/* Ambient warning background glow */}
         <div className="absolute -top-16 -right-16 w-36 h-36 bg-rose-500/20 rounded-full blur-2xl pointer-events-none"></div>
@@ -15,12 +15,12 @@ export default function AccessDenied({ onReturnToPatientSpace, onSwitchToDoctorL
           <ShieldAlert className="w-8 h-8" />
         </div>
 
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-mono font-bold uppercase mb-3">
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-st3-soft text-st3 text-sm font-semibold mb-3">
           <Lock className="w-3 h-3" />
           <span>Restricted Clinical Space</span>
         </div>
 
-        <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
           Doctor Portal Clearance Required
         </h2>
 
@@ -46,7 +46,7 @@ export default function AccessDenied({ onReturnToPatientSpace, onSwitchToDoctorL
           </button>
         </div>
 
-        <p className="text-[10px] text-slate-400 font-mono mt-6">
+        <p className="text-xs text-muted mt-6">
           HIPAA Audit ID: SEC-403-PATIENT-RESTRICTED • Encryption: AES-256
         </p>
 

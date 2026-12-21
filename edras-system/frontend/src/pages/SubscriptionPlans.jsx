@@ -59,23 +59,18 @@ export default function SubscriptionPlans({ theme }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[78rem] space-y-8">
       
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <span className="px-3.5 py-1 text-xs font-extrabold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 rounded-full inline-flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5" /> EDRAS MEDTECH SUBSCRIPTION PLANS
-        </span>
-        <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-          Flexible Care Plans for Patients & Clinicians
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+      <div className="max-w-2xl space-y-2">
+        <h1 className="display text-[2rem] sm:text-[2.4rem] leading-[1.1] text-ink">Plans</h1>
+        <p className="text-[0.98rem] text-ink-soft">
           Access AI Brain MRI diagnostic inference, pretrained AI chatbot consultations, and 1-on-1 Telehealth Video Calls.
         </p>
       </div>
 
       {upgradedSuccess && (
-        <div className="max-w-xl mx-auto p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold flex items-center justify-center space-x-2">
+        <div className="max-w-xl mx-auto p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center justify-center space-x-2">
           <Check className="w-4 h-4" />
           <span>{upgradedSuccess}</span>
         </div>
@@ -88,26 +83,26 @@ export default function SubscriptionPlans({ theme }) {
           return (
             <div
               key={idx}
-              className={`med-panel p-8 rounded-3xl border relative flex flex-col justify-between transition-all ${
+              className={`med-panel p-8 rounded-2xl border relative flex flex-col justify-between transition-all ${
                 p.popular 
                   ? 'border-cyan-500 shadow-2xl scale-105 bg-gradient-to-b from-sky-500/5 to-transparent' 
                   : 'border-sky-200/80 dark:border-slate-800'
               }`}
             >
               {p.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-sky-600 to-cyan-600 text-white text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-violet text-white text-[10px] font-semibold shadow-md flex items-center gap-1">
                   <Star className="w-3 h-3 fill-current" /> MOST POPULAR PLAN
                 </div>
               )}
 
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-xl font-black text-slate-900 dark:text-white">{p.name}</h3>
+                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">{p.name}</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium min-h-[36px]">{p.description}</p>
                 </div>
 
                 <div className="flex items-baseline space-x-1">
-                  <span className="text-4xl font-black text-slate-900 dark:text-white font-mono">{p.price}</span>
+                  <span className="text-4xl font-semibold text-slate-900 dark:text-white tnum">{p.price}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">{p.cycle}</span>
                 </div>
 
@@ -126,9 +121,9 @@ export default function SubscriptionPlans({ theme }) {
               <div className="pt-6">
                 <button
                   onClick={() => handleSelectPlan(p.name)}
-                  className={`w-full py-3.5 rounded-2xl font-extrabold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer ${
+                  className={`w-full py-3.5 rounded-2xl font-semibold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-emerald-600 text-white shadow-md'
+                      ? 'bg-st0 text-white'
                       : p.popular
                       ? 'btn-soft-primary'
                       : 'btn-soft-secondary'

@@ -2,315 +2,226 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    --bg-main: #f0f7ff;
-    --bg-card: rgba(255, 255, 255, 0.94);
-    --border-card: rgba(186, 230, 253, 0.8);
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --shadow-soft: 0 10px 30px -5px rgba(14, 165, 233, 0.1), 0 4px 12px -2px rgba(0, 0, 0, 0.05);
-    --accent-glow: rgba(6, 182, 212, 0.2);
-  }
-
-  .dark {
-    --bg-main: #080d16;
-    --bg-card: rgba(15, 23, 42, 0.95);
-    --border-card: rgba(30, 41, 59, 0.9);
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --shadow-soft: 0 12px 36px -5px rgba(0, 0, 0, 0.7), 0 0 20px rgba(6, 182, 212, 0.15);
-    --accent-glow: rgba(6, 182, 212, 0.3);
-  }
-
-  body {
-    background-color: var(--bg-main);
-    color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
-    transition: background-color 0.3s ease, color 0.3s ease;
-    overflow-x: hidden;
-  }
-}
-
-/* Light & Dark Theme Glass Panel Utilities */
-.med-panel {
-  background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-card);
-  box-shadow: var(--shadow-soft);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.med-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-card);
-  box-shadow: var(--shadow-soft);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.med-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 40px -10px rgba(14, 165, 233, 0.2);
-  border-color: rgba(6, 182, 212, 0.6);
-}
-
-.dark .med-card:hover {
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 20px rgba(6, 182, 212, 0.25);
-  border-color: rgba(6, 182, 212, 0.6);
-}
-
-/* Soft MedTech Gradient Buttons */
-.btn-soft-primary {
-  background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3);
-  transition: all 0.25s ease;
-}
-
-.btn-soft-primary:hover {
-  background: linear-gradient(135deg, #0369a1 0%, #0891b2 100%);
-  box-shadow: 0 8px 24px rgba(6, 182, 212, 0.45);
-  transform: translateY(-1px);
-}
-
-.btn-soft-secondary {
-  background: rgba(224, 242, 254, 0.8);
-  color: #0369a1;
-  border: 1px solid rgba(186, 230, 253, 0.9);
-  transition: all 0.25s ease;
-}
-
-.dark .btn-soft-secondary {
-  background: rgba(30, 41, 59, 0.9);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.3);
-}
-
-.btn-soft-secondary:hover {
-  background: rgba(186, 230, 253, 1);
-  transform: translateY(-1px);
-}
-
-.dark .btn-soft-secondary:hover {
-  background: rgba(51, 65, 85, 1);
-  color: #7dd3fc;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
-}
-
-/* Scanning Beam Animation */
-@keyframes scan-beam {
-  0% { top: 0%; opacity: 0.8; }
-  50% { opacity: 1; }
-  100% { top: 98%; opacity: 0.8; }
-}
-
-.animate-scan-beam {
-  animation: scan-beam 2s ease-in-out infinite alternate;
-}
-
 /* =============================================================================
-   3D PERSPECTIVE & 3D THEME ANIMATIONS (Preserves Original Color Palette)
+   EDRAS design tokens
+   Paper + ink like a journal page, one accent (cresyl violet, the Nissl stain
+   that makes neurons visible), true black only where an MRI is shown.
    ============================================================================= */
-
-.perspective-1000 {
-  perspective: 1000px;
-}
-
-.perspective-2000 {
-  perspective: 2000px;
-}
-
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-.backface-hidden {
-  backface-visibility: hidden;
-}
-
-/* 3D Depth Card */
-.med-card-3d {
-  background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-card);
-  box-shadow: 0 15px 35px -5px rgba(14, 165, 233, 0.12), 0 5px 15px rgba(0, 0, 0, 0.04);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, border-color 0.35s ease;
-}
-
-.dark .med-card-3d {
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 25px rgba(6, 182, 212, 0.15);
-}
-
-.med-card-3d:hover {
-  transform: translateY(-6px) rotateX(2deg) rotateY(-2deg) scale(1.01);
-  box-shadow: 0 25px 50px -12px rgba(14, 165, 233, 0.25), 0 0 25px rgba(6, 182, 212, 0.2);
-  border-color: rgba(6, 182, 212, 0.7);
-}
-
-.dark .med-card-3d:hover {
-  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), 0 0 35px rgba(6, 182, 212, 0.35);
-  border-color: rgba(6, 182, 212, 0.8);
-}
-
-/* 3D Floating Animation */
-@keyframes float-3d {
-  0%, 100% {
-    transform: translateY(0px) rotateX(0deg) rotateY(0deg);
-  }
-  25% {
-    transform: translateY(-6px) rotateX(2deg) rotateY(-2deg);
-  }
-  75% {
-    transform: translateY(4px) rotateX(-2deg) rotateY(2deg);
-  }
-}
-
-.animate-float-3d {
-  animation: float-3d 6s ease-in-out infinite;
-}
-
-/* 3D Holographic Orbit Ring */
-@keyframes orbit-3d {
-  0% {
-    transform: rotateZ(0deg) rotateX(65deg) rotateY(0deg);
-  }
-  100% {
-    transform: rotateZ(360deg) rotateX(65deg) rotateY(0deg);
-  }
-}
-
-.animate-orbit-3d {
-  animation: orbit-3d 12s linear infinite;
-}
-
-/* 3D Pulse Glow Ring */
-@keyframes pulse-glow-3d {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(6, 182, 212, 0.3), inset 0 0 15px rgba(6, 182, 212, 0.15);
-    border-color: rgba(6, 182, 212, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(6, 182, 212, 0.6), inset 0 0 30px rgba(6, 182, 212, 0.3);
-    border-color: rgba(6, 182, 212, 0.9);
-  }
-}
-
-.animate-pulse-glow-3d {
-  animation: pulse-glow-3d 3s ease-in-out infinite;
-}
-
-/* 3D Isometric MRI Grid Plate */
-.mri-grid-3d {
-  background-image: 
-    linear-gradient(to right, rgba(6, 182, 212, 0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(6, 182, 212, 0.12) 1px, transparent 1px);
-  background-size: 24px 24px;
-  transform: perspective(600px) rotateX(45deg);
-  transform-origin: center top;
-}
-
-
-/* =============================================================================
-   Shared tokens for the Brain Gym / Risk Plan / history tools (original palette)
-   ============================================================================= */
-@source inline("{text,bg,border}-{tide,synapse,amber,rose}{,-soft}");
-
 :root {
-  --synapse: #0891b2; --synapse-soft: #cffafe;
-  --tide: #059669;    --tide-soft: #d1fae5;
-  --amber: #d97706;   --amber-soft: #fef3c7;
-  --rose: #dc2626;    --rose-soft: #fee2e2;
-  --ink: #0f172a; --ink-soft: #475569; --muted: #64748b;
-  --line: rgba(186, 230, 253, 0.8);
-  --surface: #ffffff; --surface-2: #f0f9ff; --paper: #f0f7ff;
+  --paper: #eef0f3;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --ink: #1b1f27;
+  --ink-soft: #444b57;
+  --muted: #646c79;
+  --line: #d9dde3;
+  --line-strong: #c3c9d1;
+  --violet: #5b3a9e;
+  --violet-ink: #4a2e84;
+  --violet-soft: #ece6f6;
+  --on-violet: #ffffff;
+  /* ordered stage scale */
+  --st0: #286b53; --st0-soft: #e2f0ea;
+  --st1: #75570a; --st1-soft: #f6eed8;
+  --st2: #9c4317; --st2-soft: #f8e7dc;
+  --st3: #94262e; --st3-soft: #f6e0e1;
+  --film: #000000;
+  --shadow-1: 0 1px 2px rgba(27, 31, 39, 0.06);
+  --shadow-2: 0 12px 32px -12px rgba(27, 31, 39, 0.22);
+
+  /* legacy names used by Brain Gym / Risk Plan / history */
+  --synapse: var(--violet); --synapse-soft: var(--violet-soft);
+  --tide: var(--st0); --tide-soft: var(--st0-soft);
+  --amber: var(--st1); --amber-soft: var(--st1-soft);
+  --rose: var(--st3); --rose-soft: var(--st3-soft);
+  --bg-card: var(--surface); --border-card: var(--line);
+  color-scheme: light;
 }
+
 .dark {
-  --synapse: #22d3ee; --synapse-soft: rgba(6, 182, 212, 0.15);
-  --tide: #34d399;    --tide-soft: rgba(16, 185, 129, 0.15);
-  --amber: #fbbf24;   --amber-soft: rgba(245, 158, 11, 0.15);
-  --rose: #f87171;    --rose-soft: rgba(239, 68, 68, 0.15);
-  --ink: #f8fafc; --ink-soft: #cbd5e1; --muted: #94a3b8;
-  --line: #1e293b;
-  --surface: #0f172a; --surface-2: #111a2e; --paper: #080d16;
+  --paper: #121419;
+  --surface: #1a1d24;
+  --surface-2: #20242c;
+  --ink: #eceef2;
+  --ink-soft: #c3c8d1;
+  --muted: #9aa2ae;
+  --line: #2c313b;
+  --line-strong: #3a404c;
+  --violet: #b39cf0;
+  --violet-ink: #c9b8f6;
+  --violet-soft: rgba(179, 156, 240, 0.14);
+  --on-violet: #17121f;
+  --st0: #6cc4a1; --st0-soft: rgba(108, 196, 161, 0.14);
+  --st1: #e0bd5a; --st1-soft: rgba(224, 189, 90, 0.14);
+  --st2: #f0915c; --st2-soft: rgba(240, 145, 92, 0.14);
+  --st3: #f0767d; --st3-soft: rgba(240, 118, 125, 0.14);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 16px 40px -14px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
 }
 
 @theme inline {
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-violet: var(--violet);
+  --color-violet-ink: var(--violet-ink);
+  --color-violet-soft: var(--violet-soft);
+  --color-on-violet: var(--on-violet);
+  --color-film: var(--film);
+  --color-st0: var(--st0); --color-st0-soft: var(--st0-soft);
+  --color-st1: var(--st1); --color-st1-soft: var(--st1-soft);
+  --color-st2: var(--st2); --color-st2-soft: var(--st2-soft);
+  --color-st3: var(--st3); --color-st3-soft: var(--st3-soft);
   --color-synapse: var(--synapse); --color-synapse-soft: var(--synapse-soft);
   --color-tide: var(--tide); --color-tide-soft: var(--tide-soft);
   --color-amber: var(--amber); --color-amber-soft: var(--amber-soft);
   --color-rose: var(--rose); --color-rose-soft: var(--rose-soft);
-  --color-ink: var(--ink); --color-ink-soft: var(--ink-soft); --color-muted: var(--muted);
-  --color-line: var(--line); --color-surface: var(--surface); --color-surface-2: var(--surface-2); --color-paper: var(--paper);
-  --font-display: 'Inter', system-ui, sans-serif;
 }
 
-@layer components {
-  .panel {
-    background: var(--bg-card);
-    backdrop-filter: blur(16px);
-    border: 1px solid var(--border-card);
-    box-shadow: var(--shadow-soft);
-    border-radius: 1.5rem;
+/* Older pages were written with sky/cyan accents and very round corners.
+   Remap them onto the new system so every screen reads as one product. */
+@theme {
+  --color-sky-50: #f5f2fb;  --color-sky-100: #ece6f6; --color-sky-200: #dcd1ef;
+  --color-sky-300: #c3b2e3; --color-sky-400: #a088d1; --color-sky-500: #7a5cbb;
+  --color-sky-600: #5b3a9e; --color-sky-700: #4a2e84; --color-sky-800: #3a2468;
+  --color-sky-900: #2a1a4c; --color-sky-950: #1b1131;
+  --color-cyan-50: #f5f2fb;  --color-cyan-100: #ece6f6; --color-cyan-200: #dcd1ef;
+  --color-cyan-300: #c3b2e3; --color-cyan-400: #a088d1; --color-cyan-500: #7a5cbb;
+  --color-cyan-600: #5b3a9e; --color-cyan-700: #4a2e84; --color-cyan-800: #3a2468;
+  --color-cyan-900: #2a1a4c; --color-cyan-950: #1b1131;
+  --color-slate-50: #f6f7f9;  --color-slate-100: #eef0f3; --color-slate-200: #d9dde3;
+  --color-slate-300: #c3c9d1; --color-slate-400: #9aa2ae; --color-slate-500: #646c79;
+  --color-slate-600: #4f5663; --color-slate-700: #3a404c; --color-slate-800: #2c313b;
+  --color-slate-900: #1a1d24; --color-slate-950: #121419;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.875rem;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01";
   }
-  .panel-flat { background: var(--surface-2); border-radius: 1rem; }
-  .field {
-    width: 100%;
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--violet-soft); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 4px; }
+  button, [role="button"] { -webkit-tap-highlight-color: transparent; }
+}
+
+/* ---------- type ---------- */
+.display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.015em; font-weight: 500; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* ---------- surfaces ---------- */
+@layer components {
+  .sheet {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    padding: 0.6rem 0.85rem;
-    color: var(--ink);
-    font-size: 0.9rem;
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-1);
   }
-  .field:focus { outline: none; border-color: #06b6d4; box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2); }
+  .well { background: var(--surface-2); border: 1px solid var(--line); border-radius: 0.75rem; }
+  .lightbox { background: #000; border-radius: 0.875rem; color: #e9ebef; }
+
+  .field {
+    width: 100%;
+    min-height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 0.6rem;
+    padding: 0.55rem 0.8rem;
+    color: var(--ink);
+    font-size: 0.95rem;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .field::placeholder { color: var(--muted); opacity: .8; }
+  .field:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+  .label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.35rem; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 44px; padding: 0 1.1rem; border-radius: 0.6rem;
+    font-weight: 650; font-size: 0.95rem; line-height: 1; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .1s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--violet); color: var(--on-violet); }
+  .btn-primary:hover:not(:disabled) { background: var(--violet-ink); }
+  .btn-quiet { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+  .btn-quiet:hover:not(:disabled) { border-color: var(--ink-soft); }
+  .btn-ghost { color: var(--ink-soft); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+  .btn-sm { min-height: 36px; padding: 0 .8rem; font-size: .875rem; }
+
+  /* legacy class names, now in the new style */
+  .panel, .med-panel, .med-card, .med-card-3d { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+  .panel { border-radius: 0.875rem; }
+  .panel-flat { background: var(--surface-2); border-radius: 0.75rem; }
+  .btn-soft-primary { background: var(--violet); color: var(--on-violet); transition: background-color .15s ease; }
+  .btn-soft-primary:hover { background: var(--violet-ink); }
+  .btn-soft-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); transition: border-color .15s ease; }
+  .btn-soft-secondary:hover { border-color: var(--ink-soft); }
 }
 
-.tnum { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid #06b6d4; outline-offset: 2px; }
+/* bars that grow when a result arrives: answers the user's action */
+.bar-fill { transform-origin: left center; animation: bar-grow .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise .35s ease both; }
+/* the sweep shown on the slice while the model is reading it */
+.sweep { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sweep::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 30%;
+  background: linear-gradient(to bottom, transparent, rgba(179, 156, 240, .35), transparent);
+  animation: sweep 1.3s ease-in-out infinite alternate;
+}
+@keyframes sweep { from { top: -30%; } to { top: 100%; } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .25s ease both; }
+.animate-scan-beam { animation: none; }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .sweep::after { display: none; }
 }
 
-/* Printable clinical report */
+/* ---------- print: the scan report ---------- */
 .print-only { display: none; }
 @media print {
-  header, footer, nav, .no-print { display: none !important; }
+  @page { margin: 14mm; }
+  .no-print, nav, aside, header, footer { display: none !important; }
   .print-only { display: block !important; }
   body { background: #fff !important; color: #000 !important; }
-  .med-panel, .med-card, .med-card-3d, .panel { box-shadow: none !important; backdrop-filter: none !important; background: #fff !important; break-inside: avoid; transform: none !important; }
-  canvas { max-height: 260px; }
+  .sheet, .panel, .med-panel, .med-card, .med-card-3d { box-shadow: none !important; border-color: #bbb !important; break-inside: avoid; }
+  main { padding: 0 !important; }
+  .bar-fill, [class*="bg-st"], .bg-surface-2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  canvas { max-height: 240px; }
 }
-
-/* Large interactive panels (forms, tables) keep the 3D look but must not tilt
-   under the cursor: moving buttons made clicks near panel edges miss. */
-.med-card-3d.no-tilt:hover,
-.dark .med-card-3d.no-tilt:hover { transform: none; }

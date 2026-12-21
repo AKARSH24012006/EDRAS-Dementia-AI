@@ -85,8 +85,8 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-lg med-panel p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-2xl relative">
+    <div role="dialog" aria-modal="true" aria-label="Edit profile" className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[rgba(18,20,25,0.55)]">
+      <div className="w-full max-w-lg med-panel p-6 rounded-2xl border border-sky-200/80 dark:border-slate-800 shadow-2xl relative">
         
         {/* Close Button */}
         <button
@@ -102,7 +102,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
             <User className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">Edit Clinician Profile</h2>
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Edit Clinician Profile</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Update institutional information and profile image</p>
           </div>
         </div>
@@ -116,7 +116,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
               {profilePic ? (
                 <img src={profilePic} alt="Profile" className="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-500 shadow-md" />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500 to-teal-500 flex items-center justify-center text-white text-2xl font-black shadow-md">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500 to-teal-500 flex items-center justify-center text-white text-2xl font-semibold shadow-md">
                   {fullName ? fullName.charAt(0) : 'U'}
                 </div>
               )}
@@ -139,7 +139,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
             </div>
 
             <div>
-              <p className="text-xs font-extrabold text-slate-900 dark:text-white">Clinician Avatar Photo</p>
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">Clinician Avatar Photo</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">Upload JPG/PNG profile picture</p>
               <button
                 type="button"
@@ -152,7 +152,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
           </div>
 
           <div>
-            <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1">Full Name & Credentials</label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name & Credentials</label>
             <div className="relative">
               <User className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
@@ -167,7 +167,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1">{isPatient ? 'Account Type' : 'Medical Specialization'}</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{isPatient ? 'Account Type' : 'Medical Specialization'}</label>
               <select
                 value={isPatient ? 'patient' : role}
                 disabled={isPatient}
@@ -185,7 +185,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1">Institutional Email</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Institutional Email</label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -201,7 +201,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1">Department</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department</label>
               <div className="relative">
                 <Building className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -214,7 +214,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1">Contact Phone</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Contact Phone</label>
               <div className="relative">
                 <Phone className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -231,7 +231,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 rounded-2xl btn-soft-secondary font-extrabold text-xs cursor-pointer"
+              className="flex-1 py-3 rounded-2xl btn-soft-secondary font-semibold text-xs cursor-pointer"
             >
               Cancel
             </button>
@@ -240,7 +240,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 rounded-2xl btn-soft-primary font-extrabold text-xs flex items-center justify-center space-x-2 cursor-pointer"
+              className="flex-1 py-3 rounded-2xl btn-soft-primary font-semibold text-xs flex items-center justify-center space-x-2 cursor-pointer"
             >
               {saving ? (
                 <>

@@ -74,20 +74,17 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[78rem] space-y-8">
       
       {/* Patient Welcome Hero */}
-      <div className="med-panel p-8 rounded-3xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-sky-200/80 dark:border-slate-800">
+      <div className="med-panel p-8 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-sky-200/80 dark:border-slate-800">
         <div className="absolute -right-10 -bottom-10 w-96 h-96 bg-cyan-400/15 dark:bg-cyan-600/15 rounded-full blur-3xl pointer-events-none"></div>
         
         <div>
           <div className="flex items-center space-x-2 mb-2">
-            <span className="px-3 py-1 text-xs font-extrabold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 rounded-full flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" /> HIPAA ENCRYPTED PERSONAL PATIENT SPACE
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono font-medium">Patient UUID: #P-98423</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 tnum font-medium">Patient UUID: #P-98423</span>
           </div>
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Welcome, {user?.full_name || 'Clinical Patient'}</h1>
+          <h1 className="display text-[2rem] sm:text-[2.4rem] leading-[1.1] text-ink">Welcome, {user?.full_name || 'Clinical Patient'}</h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl font-medium">
             Your personal brain health vault, MRI scan diagnostic timeline, pretrained AI assistant, and direct doctor telehealth space.
           </p>
@@ -96,7 +93,7 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
         <div className="flex items-center space-x-3 shrink-0">
           <button
             onClick={() => setActiveTab('ai-chatbot')}
-            className="px-5 py-3 rounded-2xl btn-soft-secondary font-extrabold text-xs flex items-center space-x-2 transition-all cursor-pointer"
+            className="px-5 py-3 rounded-2xl btn-soft-secondary font-semibold text-xs flex items-center space-x-2 transition-all cursor-pointer"
           >
             <MessageSquare className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>Consult AI Bot</span>
@@ -104,7 +101,7 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
 
           <button
             onClick={() => setActiveTab('telehealth')}
-            className="px-5 py-3 rounded-2xl btn-soft-primary font-extrabold text-xs flex items-center space-x-2 transition-all cursor-pointer"
+            className="px-5 py-3 rounded-2xl btn-soft-primary font-semibold text-xs flex items-center space-x-2 transition-all cursor-pointer"
           >
             <Video className="w-4 h-4" />
             <span>Start Telehealth Call</span>
@@ -115,31 +112,31 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
       {/* Patient Personal Health Diagnostic Summary (3D Cards) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         
-        <div className="med-card-3d p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800">
+        <div className="med-card-3d p-6 rounded-2xl border border-sky-200/80 dark:border-slate-800">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dementia Risk Index (DRI)</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Dementia Risk Index (DRI)</span>
             <div className="p-2.5 rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
               <Activity className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-3xl font-black text-slate-900 dark:text-white mt-4 font-mono">42.4%</p>
+          <p className="text-3xl font-semibold text-slate-900 dark:text-white mt-4 tnum">42.4%</p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">Monitored Cognitive Health</p>
         </div>
 
-        <div className="med-card-3d p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800">
+        <div className="med-card-3d p-6 rounded-2xl border border-sky-200/80 dark:border-slate-800">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Diagnostic Classification</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Diagnostic Classification</span>
             <div className="p-2.5 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
               <Brain className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-xl font-black text-sky-600 dark:text-sky-400 mt-4">Very Mild Dementia</p>
+          <p className="text-xl font-semibold text-sky-600 dark:text-sky-400 mt-4">Very Mild Dementia</p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">Early Stage / Lifestyle Monitored</p>
         </div>
 
-        <div className="med-card-3d p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800">
+        <div className="med-card-3d p-6 rounded-2xl border border-sky-200/80 dark:border-slate-800">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cognitive Test Scores</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cognitive Test Scores</span>
             <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <CheckCircle2 className="w-5 h-5" />
             </div>
@@ -147,11 +144,11 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
           <div className="mt-4 flex items-baseline space-x-4">
             <div>
               <p className="text-xs text-slate-400 font-bold">MMSE</p>
-              <p className="text-xl font-black text-slate-900 dark:text-white font-mono">25 / 30</p>
+              <p className="text-xl font-semibold text-slate-900 dark:text-white tnum">25 / 30</p>
             </div>
             <div>
               <p className="text-xs text-slate-400 font-bold">MoCA</p>
-              <p className="text-xl font-black text-slate-900 dark:text-white font-mono">23 / 30</p>
+              <p className="text-xl font-semibold text-slate-900 dark:text-white tnum">23 / 30</p>
             </div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">Evaluated Aug 2026</p>
@@ -160,14 +157,14 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
       </div>
 
       {/* 3D Brain Wellness Projection Showcase */}
-      <div className="med-panel p-6 sm:p-8 rounded-3xl border border-sky-200/80 dark:border-slate-800 med-card-3d no-tilt">
+      <div className="med-panel p-6 sm:p-8 rounded-2xl border border-sky-200/80 dark:border-slate-800 med-card-3d no-tilt">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
-            <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 text-[10px] font-mono font-bold uppercase mb-1">
+            <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 text-[10px] tnum font-bold mb-1">
               <Sparkles className="w-3 h-3" />
               <span>Personal 3D Visualizer</span>
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">Your 3D Brain Wellness Projection</h2>
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Your 3D Brain Wellness Projection</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
               Interactive 3D model reflecting your latest MRI biomarkers. Rotate the model in 3D to explore monitored areas.
             </p>
@@ -183,17 +180,17 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
       </div>
 
       {/* Multi-Format Medical Vault & Document Upload */}
-      <div className="med-panel p-8 rounded-3xl border border-sky-200/80 dark:border-slate-800 space-y-6">
+      <div className="med-panel p-8 rounded-2xl border border-sky-200/80 dark:border-slate-800 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">Multi-Format Medical Vault</h2>
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Multi-Format Medical Vault</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">Upload PDF reports, Brain MRI images (JPG/PNG), DICOM scans, or CSV clinical data.</p>
           </div>
 
           <button
             onClick={() => fileInputRef.current.click()}
             disabled={uploading}
-            className="px-5 py-3 rounded-2xl btn-soft-primary font-extrabold text-xs flex items-center space-x-2 transition-all cursor-pointer shrink-0"
+            className="px-5 py-3 rounded-2xl btn-soft-primary font-semibold text-xs flex items-center space-x-2 transition-all cursor-pointer shrink-0"
           >
             {uploading ? (
               <>
@@ -234,14 +231,14 @@ export default function PatientPortal({ setActiveTab, theme, user }) {
                   {getFileIcon(r.file_type)}
                 </div>
                 <div className="overflow-hidden">
-                  <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{r.original_name}</p>
-                  <p className="text-[10px] font-mono text-slate-400 uppercase font-bold">{r.file_type} Document</p>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{r.original_name}</p>
+                  <p className="text-[10px] tnum text-slate-400 font-bold">{r.file_type} Document</p>
                 </div>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
                 {r.extracted_summary}
               </p>
-              <div className="pt-2 border-t border-sky-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <div className="pt-2 border-t border-sky-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400 tnum">
                 <span>{new Date(r.upload_date).toLocaleDateString()}</span>
                 <span className="text-cyan-600 dark:text-cyan-400 font-bold">Encrypted</span>
               </div>

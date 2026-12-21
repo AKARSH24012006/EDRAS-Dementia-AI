@@ -91,22 +91,17 @@ export default function AIChatbot({ theme }) {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[78rem] space-y-6">
       
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center space-x-2 mb-1">
-            <span className="px-3 py-1 text-xs font-extrabold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 rounded-full flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> PRETRAINED MEDICAL AI CHATBOT
-            </span>
-          </div>
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">NeuroCare Assistant</h1>
+          <h1 className="display text-[2rem] sm:text-[2.4rem] leading-[1.1] text-ink">Assistant</h1>
         </div>
       </div>
 
       {/* Main Chat Box */}
-      <div className="med-panel rounded-3xl border border-sky-200/80 dark:border-slate-800 flex flex-col h-[560px] overflow-hidden shadow-2xl">
+      <div className="med-panel rounded-2xl border border-sky-200/80 dark:border-slate-800 flex flex-col h-[560px] overflow-hidden shadow-2xl">
         
         {/* Messages Stream */}
         <div className="flex-1 p-6 overflow-y-auto space-y-4">
@@ -123,7 +118,7 @@ export default function AIChatbot({ theme }) {
                 {msg.sender === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
               </div>
 
-              <div className={`max-w-xl p-4 rounded-3xl text-sm ${
+              <div className={`max-w-xl p-4 rounded-2xl text-sm ${
                 msg.sender === 'user'
                   ? 'bg-sky-600 text-white rounded-tr-none'
                   : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-tl-none border border-sky-200/80 dark:border-slate-800 shadow-sm'
@@ -131,11 +126,11 @@ export default function AIChatbot({ theme }) {
                 <p className="leading-relaxed font-medium">{msg.text}</p>
                 <div className="flex items-center justify-end gap-2 mt-1.5">
                   {msg.sender === 'bot' && canSpeak && (
-                    <button type="button" onClick={() => speak(index, msg.text)} className="flex items-center gap-1 text-[10px] font-extrabold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer" aria-label={speakingIdx === index ? 'Stop reading' : 'Read aloud'}>
+                    <button type="button" onClick={() => speak(index, msg.text)} className="flex items-center gap-1 text-[10px] font-semibold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer" aria-label={speakingIdx === index ? 'Stop reading' : 'Read aloud'}>
                       {speakingIdx === index ? <><Square className="w-3 h-3" />Stop</> : <><Volume2 className="w-3 h-3" />Read aloud</>}
                     </button>
                   )}
-                  <span className="text-[10px] opacity-70 font-mono">{msg.timestamp}</span>
+                  <span className="text-[10px] opacity-70 tnum">{msg.timestamp}</span>
                 </div>
               </div>
             </div>
@@ -146,7 +141,7 @@ export default function AIChatbot({ theme }) {
               <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-sky-500 to-cyan-500 text-white">
                 <Bot className="w-5 h-5 animate-pulse" />
               </div>
-              <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-sky-200/80 dark:border-slate-800 flex items-center space-x-2">
+              <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-sky-200/80 dark:border-slate-800 flex items-center space-x-2">
                 <div className="w-2 h-2 rounded-full bg-cyan-500 animate-bounce"></div>
                 <div className="w-2 h-2 rounded-full bg-cyan-500 animate-bounce [animation-delay:0.2s]"></div>
                 <div className="w-2 h-2 rounded-full bg-cyan-500 animate-bounce [animation-delay:0.4s]"></div>
@@ -193,7 +188,8 @@ export default function AIChatbot({ theme }) {
           <button
             type="submit"
             disabled={!input.trim() || loading}
-            className="p-3.5 rounded-2xl btn-soft-primary text-white cursor-pointer disabled:opacity-50 transition-all"
+            aria-label="Send message"
+            className="p-3.5 rounded-2xl btn-soft-primary cursor-pointer disabled:opacity-50 transition-all"
           >
             <Send className="w-5 h-5" />
           </button>

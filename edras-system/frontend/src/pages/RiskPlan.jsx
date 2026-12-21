@@ -32,7 +32,7 @@ export default function RiskPlan() {
   const flaggedShare = flagged.reduce((a, f) => a + f.paf, 0);
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[78rem] space-y-6">
       <PageHeader
         badge="LANCET 2024 PREVENTION PLANNER" badgeIcon={Leaf}
         title="Risk factors you can change"

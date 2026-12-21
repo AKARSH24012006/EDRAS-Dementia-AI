@@ -31,14 +31,14 @@ function Recall({ onFinish }) {
   if (phase === 'learn') return (
     <div className="text-center">
       <p className="text-muted mb-6">Remember these words. {left}s left.</p>
-      <div className="flex flex-wrap justify-center gap-3">{words.map((w) => <span key={w} className="font-black text-3xl font-bold px-5 py-3 rounded-2xl bg-synapse-soft text-synapse">{w}</span>)}</div>
+      <div className="flex flex-wrap justify-center gap-3">{words.map((w) => <span key={w} className="font-semibold text-3xl font-bold px-5 py-3 rounded-2xl bg-synapse-soft text-synapse">{w}</span>)}</div>
       <Button variant="ghost" className="mt-6" onClick={() => setLeft(0)}>I’ve got them</Button>
     </div>
   );
   if (phase === 'distract') return (
     <div className="text-center max-w-md mx-auto">
       <p className="text-muted">Quick distraction: keep subtracting 7 from the number.</p>
-      <p className="font-black text-6xl font-bold tnum my-6">{count}</p>
+      <p className="font-semibold text-6xl font-bold tnum my-6">{count}</p>
       <div className="flex justify-center gap-2">
         <Button variant="soft" onClick={() => (count - 7 < 65 ? setPhase('recall') : setCount(count - 7))}>Subtract 7</Button>
         <Button variant="ghost" onClick={() => setPhase('recall')}>Skip</Button>
@@ -85,7 +85,7 @@ function Stroop({ onFinish }) {
   return (
     <div className="text-center">
       <p className="text-muted">Trial {i + 1} of {N} — choose the ink colour</p>
-      <p className="font-black text-7xl font-extrabold my-10 select-none" style={{ color: COLOURS[t.ink][1] }}>{t.word}</p>
+      <p className="font-semibold text-7xl font-semibold my-10 select-none" style={{ color: COLOURS[t.ink][1] }}>{t.word}</p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto">
         {COLOURS.map(([n, hex], c) => (
           <button key={n} onClick={() => pick(c)} className="py-4 rounded-xl border-2 border-line font-bold text-lg hover:border-ink flex items-center justify-center gap-2">
@@ -135,7 +135,7 @@ function Trails({ onFinish }) {
         </svg>
         {nodes.map((n, i) => (
           <button key={n.label} onClick={() => tap(i)} aria-label={`Node ${n.label}`}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full font-black font-bold text-lg grid place-items-center border-2 transition-colors
+            className={`absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full font-semibold font-bold text-lg grid place-items-center border-2 transition-colors
               ${i < next ? 'bg-synapse text-white border-synapse dark:text-[#0f1426]' : wrong === i ? 'bg-rose-soft border-rose text-rose' : 'bg-surface border-line hover:border-ink'}`}
             style={{ left: `${n.x}%`, top: `${n.y}%` }}>{n.label}</button>
         ))}
@@ -169,7 +169,7 @@ function Reaction({ onFinish }) {
   return (
     <button onClick={tap} className={`w-full h-72 rounded-2xl grid place-items-center text-center transition-colors ${state === 'go' ? 'bg-tide text-white' : 'bg-surface-2'}`}>
       <span>
-        <span className="block font-black text-3xl font-bold">{state === 'go' ? 'Tap!' : msg || (state === 'done' ? `${Math.round(times[times.length - 1])} ms` : 'Wait for green…')}</span>
+        <span className="block font-semibold text-3xl font-bold">{state === 'go' ? 'Tap!' : msg || (state === 'done' ? `${Math.round(times[times.length - 1])} ms` : 'Wait for green…')}</span>
         <span className="block text-sm mt-2 opacity-80">Round {Math.min(times.length + 1, 5)} of 5</span>
       </span>
     </button>
@@ -204,7 +204,7 @@ export default function BrainGym() {
   const test = TESTS.find((t) => t.id === active);
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[78rem] space-y-6">
       <PageHeader badge="COGNITIVE FITNESS LAB" badgeIcon={Puzzle} title="Brain Gym" subtitle="Four short tests modelled on clinical screens. Take them weekly to build a personal baseline — a change over time matters more than any single score." />
 
       <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
@@ -213,7 +213,7 @@ export default function BrainGym() {
             className={`text-left p-5 rounded-2xl border transition-colors ${active === t.id ? 'border-synapse bg-synapse-soft' : 'border-line bg-surface hover:border-ink-soft'}`}>
             <div className="flex items-center justify-between">
               <t.icon className="w-6 h-6 text-synapse" />
-              {latest[t.id] && <span className="font-black font-bold text-xl tnum">{latest[t.id].score}</span>}
+              {latest[t.id] && <span className="font-semibold font-bold text-xl tnum">{latest[t.id].score}</span>}
             </div>
             <p className="font-bold text-lg mt-3">{t.name}</p>
             <p className="text-sm text-muted">{t.skill} · {t.time}</p>
@@ -226,7 +226,7 @@ export default function BrainGym() {
           <div className="grid md:grid-cols-[auto_1fr] items-center gap-8">
             <div className="w-40 h-40 rounded-full border-[10px] border-synapse-soft grid place-items-center mx-auto">
               <span className="text-center">
-                <span className="block font-black text-5xl font-bold tnum">{composite ?? '—'}</span>
+                <span className="block font-semibold text-5xl font-bold tnum">{composite ?? '—'}</span>
                 <span className="text-xs text-muted">fitness score</span>
               </span>
             </div>
@@ -251,7 +251,7 @@ export default function BrainGym() {
         {done && (
           <div className="text-center py-6 rise">
             <Trophy className="w-10 h-10 mx-auto text-amber" />
-            <p className="font-black text-6xl font-bold tnum mt-3">{done.score}</p>
+            <p className="font-semibold text-6xl font-bold tnum mt-3">{done.score}</p>
             <p className="text-muted">{test.name} · {done.detail}</p>
             {done.extra?.missed?.length > 0 && <p className="text-sm text-ink-soft mt-2">Missed: {done.extra.missed.join(', ')}</p>}
             <div className="flex justify-center gap-2 mt-6">

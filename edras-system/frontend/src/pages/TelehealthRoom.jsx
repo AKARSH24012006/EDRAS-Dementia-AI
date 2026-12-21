@@ -105,23 +105,18 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[78rem] space-y-6">
       
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 mb-1">
-            <span className="px-3 py-1 text-xs font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-full flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" /> HIPAA ENCRYPTED TELEHEALTH SESSION
-            </span>
-          </div>
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Live WebRTC Video & Voice Call Room</h1>
+          <h1 className="display text-[2rem] sm:text-[2.4rem] leading-[1.1] text-ink">Telehealth</h1>
         </div>
 
         <div className="flex items-center space-x-3">
           <div className="px-4 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 flex items-center space-x-2">
             <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span className="text-sm font-black font-mono text-slate-900 dark:text-white">{formatTime(seconds)}</span>
+            <span className="text-sm font-semibold tnum text-slate-900 dark:text-white">{formatTime(seconds)}</span>
           </div>
           <button
             onClick={() => setActiveTab('subscriptions')}
@@ -133,14 +128,14 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
       </div>
 
       {permissionError && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-st1-soft border border-line text-ink text-sm font-semibold flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{permissionError}</span>
           </div>
           <button
             onClick={startCameraAndMic}
-            className="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-extrabold cursor-pointer hover:bg-amber-700 transition-all shrink-0"
+            className="btn btn-primary btn-sm shrink-0"
           >
             Authorize Camera & Mic Access
           </button>
@@ -151,15 +146,15 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
         
         {/* Main Video Call Screen (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="med-panel rounded-3xl border border-sky-200/80 dark:border-slate-800 overflow-hidden relative min-h-[480px] bg-slate-950 flex flex-col justify-between p-6 shadow-2xl">
+          <div className="med-panel rounded-2xl border border-sky-200/80 dark:border-slate-800 overflow-hidden relative min-h-[480px] bg-slate-950 flex flex-col justify-between p-6 shadow-2xl">
             
             {/* Top Bar Overlay inside Video */}
             <div className="flex items-center justify-between z-10">
               <div className="flex items-center space-x-2 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-slate-800">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                <span className="text-xs font-extrabold text-white">Live Call: Dr. Alex Mercer & {user?.full_name || 'Patient'}</span>
+                <span className="text-xs font-semibold text-white">Live Call: Dr. Alex Mercer & {user?.full_name || 'Patient'}</span>
               </div>
-              <span className="text-xs font-mono text-cyan-400 bg-slate-900/80 px-3 py-1.5 rounded-2xl border border-slate-800 font-bold">
+              <span className="text-xs tnum text-cyan-400 bg-slate-900/80 px-3 py-1.5 rounded-2xl border border-slate-800 font-bold">
                 {hasMediaPermission ? 'WebRTC Live Stream' : 'Camera Ready'}
               </span>
             </div>
@@ -171,17 +166,17 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
                     (previously this tile mirrored YOUR own camera as if it were the doctor). */}
                 {(
                   <div className="text-center space-y-3">
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-sky-500 to-cyan-500 flex items-center justify-center text-white text-3xl font-black mx-auto shadow-2xl animate-pulse">
+                    <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-sky-500 to-cyan-500 flex items-center justify-center text-white text-3xl font-semibold mx-auto shadow-2xl animate-pulse">
                       {peer.initial}
                     </div>
-                    <h3 className="text-lg font-black text-white">{peer.name}</h3>
-                    <p className="text-xs text-cyan-400 font-mono font-extrabold uppercase">{peer.role} • Waiting for their video</p>
+                    <h3 className="text-lg font-semibold text-white">{peer.name}</h3>
+                    <p className="text-xs text-cyan-400 tnum font-semibold ">{peer.role} • Waiting for their video</p>
                   </div>
                 )}
               </div>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-white">
-                <p className="text-sm font-extrabold text-slate-400">Telehealth Session Ended.</p>
+                <p className="text-sm font-semibold text-slate-400">Telehealth Session Ended.</p>
               </div>
             )}
 
@@ -208,7 +203,7 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
             )}
 
             {/* Bottom Call Controls Bar */}
-            <div className="z-20 flex items-center justify-center space-x-4 bg-slate-900/90 backdrop-blur-md py-3 px-6 rounded-3xl border border-slate-800 max-w-md mx-auto">
+            <div className="z-20 flex items-center justify-center space-x-4 bg-slate-900/90 backdrop-blur-md py-3 px-6 rounded-2xl border border-slate-800 max-w-md mx-auto">
               <button
                 onClick={toggleMic}
                 className={`p-3.5 rounded-2xl cursor-pointer transition-all ${
@@ -251,12 +246,13 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
 
         {/* Doctor Diagnostic Notes Drawer (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="med-panel p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800 space-y-4">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="med-panel p-6 rounded-2xl border border-sky-200/80 dark:border-slate-800 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
               <FileText className="w-4 h-4 text-cyan-600 dark:text-cyan-400" /> In-Call Clinical Diagnostic Notes
             </h3>
 
             <textarea
+              aria-label="Consultation notes"
               rows="8"
               value={clinicalNotes}
               onChange={(e) => setClinicalNotes(e.target.value)}
@@ -265,14 +261,14 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
 
             <button
               onClick={saveConsultation}
-              className="w-full py-3 rounded-2xl btn-soft-primary font-extrabold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer"
+              className="w-full py-3 rounded-2xl btn-soft-primary font-semibold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Save & Sign Consultation Record</span>
             </button>
             {savedNotes.length > 0 && (
               <div className="space-y-2" aria-live="polite">
-                <p className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Signed records</p>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Signed records</p>
                 {savedNotes.slice(0, 3).map((n) => (
                   <div key={n.at} className="p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-900/80 border border-sky-200/60 dark:border-slate-800 text-[11px]">
                     <p className="font-bold text-slate-900 dark:text-white">{new Date(n.at).toLocaleString()} · {n.by}</p>

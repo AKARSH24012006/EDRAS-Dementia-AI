@@ -74,15 +74,15 @@ export default function PatientHistory({ patient, scans, onClose }) {
       <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-5 text-xs">
         {[['UUID', patient.patient_uuid], ['Age', ageOf(patient.dob)], ['Sex', patient.gender || '—'], ['Education', `${patient.education_years ?? '—'} yrs`], ['Assessments', assessments.length]].map(([k, v]) => (
           <div key={k} className="p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-900/80 border border-sky-200/60 dark:border-slate-800">
-            <p className="text-[10px] font-bold text-slate-400 uppercase">{k}</p>
-            <p className="font-black text-slate-900 dark:text-white font-mono truncate">{v}</p>
+            <p className="text-[10px] font-bold text-slate-400 ">{k}</p>
+            <p className="font-semibold text-slate-900 dark:text-white tnum truncate">{v}</p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <div className="lg:col-span-3 med-panel p-5 rounded-3xl">
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><Activity className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />Cognitive scores over time</h3>
+        <div className="lg:col-span-3 med-panel p-5 rounded-2xl">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2"><Activity className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />Cognitive scores over time</h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">Shaded band: impairment range (below 24).</p>
           {series.length ? (
             <div className="h-52">
@@ -103,22 +103,22 @@ export default function PatientHistory({ patient, scans, onClose }) {
             <ul className="mt-3 divide-y divide-sky-100 dark:divide-slate-800 text-xs">
               {[...assessments].reverse().slice(0, 5).map((a) => (
                 <li key={a.id} className="py-2 grid grid-cols-[5rem_1fr_auto] gap-2 items-center">
-                  <span className="text-slate-500 font-mono">{fmt(a.assessment_date, { day: 'numeric', month: 'short' })}</span>
-                  <span className="font-mono">MMSE <b>{a.mmse_score}</b> · MoCA <b>{a.moca_score}</b></span>
-                  <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${labelTone(a.classification_label)}`}>{shortLabel(a.classification_label)}</span>
+                  <span className="text-slate-500 tnum">{fmt(a.assessment_date, { day: 'numeric', month: 'short' })}</span>
+                  <span className="tnum">MMSE <b>{a.mmse_score}</b> · MoCA <b>{a.moca_score}</b></span>
+                  <span className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold ${labelTone(a.classification_label)}`}>{shortLabel(a.classification_label)}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        <div className="lg:col-span-2 med-panel p-5 rounded-3xl space-y-4">
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><ClipboardPlus className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />Record assessment</h3>
+        <div className="lg:col-span-2 med-panel p-5 rounded-2xl space-y-4">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2"><ClipboardPlus className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />Record assessment</h3>
           {[['MMSE', mmse, setMmse, 24], ['MoCA', moca, setMoca, 26]].map(([n, v, set, cut]) => (
             <div key={n}>
               <div className="flex justify-between text-xs mb-1">
-                <label htmlFor={`r-${n}`} className="font-extrabold text-slate-600 dark:text-slate-300">{n} score</label>
-                <span className={`font-black font-mono text-base ${band(v, cut)}`}>{v}<span className="text-slate-400 text-xs">/30</span></span>
+                <label htmlFor={`r-${n}`} className="font-semibold text-slate-600 dark:text-slate-300">{n} score</label>
+                <span className={`font-semibold font-mono text-base ${band(v, cut)}`}>{v}<span className="text-slate-400 text-xs">/30</span></span>
               </div>
               <input id={`r-${n}`} type="range" min={0} max={30} value={v} onChange={(e) => set(+e.target.value)} className="w-full accent-cyan-600" />
               <p className="text-[10px] text-slate-400">Normal ≥ {cut}</p>
@@ -126,24 +126,24 @@ export default function PatientHistory({ patient, scans, onClose }) {
           ))}
           <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Speech sample or clinical notes (optional)" className="field text-xs" aria-label="Notes" />
           {err && <p className="text-xs font-bold text-red-600">{err}</p>}
-          <button onClick={submit} disabled={busy} className="w-full py-3 rounded-2xl btn-soft-primary font-extrabold text-xs cursor-pointer disabled:opacity-60">{busy ? 'Running model…' : 'Run AI assessment'}</button>
+          <button onClick={submit} disabled={busy} className="w-full py-3 rounded-2xl btn-soft-primary font-semibold text-xs cursor-pointer disabled:opacity-60">{busy ? 'Running model…' : 'Run AI assessment'}</button>
           {last && (
             <div className="text-xs rise p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-900/80">
-              <p className="font-black text-slate-900 dark:text-white">{last.classification_label}</p>
-              <p className="text-slate-500 dark:text-slate-400 font-mono">Risk {(last.dementia_risk_score * 100).toFixed(0)}% · confidence {(last.confidence_interval * 100).toFixed(0)}%{offline ? ' · saved in this browser (demo)' : ''}</p>
+              <p className="font-semibold text-slate-900 dark:text-white">{last.classification_label}</p>
+              <p className="text-slate-500 dark:text-slate-400 tnum">Risk {(last.dementia_risk_score * 100).toFixed(0)}% · confidence {(last.confidence_interval * 100).toFixed(0)}%{offline ? ' · saved in this browser (demo)' : ''}</p>
             </div>
           )}
         </div>
       </div>
 
-      <div className="mt-5 med-panel p-5 rounded-3xl">
-        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3"><ScanLine className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />MRI scans</h3>
+      <div className="mt-5 med-panel p-5 rounded-2xl">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2 mb-3"><ScanLine className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />MRI scans</h3>
         {pScans.length ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {pScans.map((s) => (
               <div key={s.id} className="p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-900/80 border border-sky-200/60 dark:border-slate-800">
-                <p className="text-[10px] font-mono text-slate-400">{fmt(s.scan_date)}</p>
-                <p className="text-xl font-black font-mono text-slate-900 dark:text-white">{Number(s.dementia_risk_score).toFixed(1)}%</p>
+                <p className="text-[10px] tnum text-slate-400">{fmt(s.scan_date)}</p>
+                <p className="text-xl font-semibold tnum text-slate-900 dark:text-white">{Number(s.dementia_risk_score).toFixed(1)}%</p>
                 <p className="text-[11px] font-bold text-cyan-700 dark:text-cyan-400">{s.predicted_stage}</p>
               </div>
             ))}
