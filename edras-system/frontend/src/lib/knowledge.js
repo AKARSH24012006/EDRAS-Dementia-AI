@@ -39,7 +39,7 @@ const TOPICS = [
   {
     words: ['model', 'accuracy', 'algorithm', 'how it works', 'ai', 'ensemble'],
     reply:
-      'The EDRAS engine is a soft-voting ensemble of Random Forest and Gradient Boosting models. It extracts 17 statistical and anatomical features from each MRI slice — intensity distribution, asymmetry, ventricle-to-tissue ratio — and predicts one of four stages with a continuous risk index.',
+      'EDRAS classifies a single axial MRI slice into one of four stages and turns the stage probabilities into a 0–100 risk index. The model in use and its accuracy on patients it never trained on are shown on the Dashboard. It is a research tool, not a diagnosis.',
   },
   {
     words: ['telehealth', 'doctor', 'call', 'appointment', 'consult', 'video'],

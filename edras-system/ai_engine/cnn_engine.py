@@ -81,9 +81,8 @@ class CNNPredictor:
         std = np.array(self.meta.get("std", [0.229, 0.224, 0.225]), dtype=np.float32)[:, None, None]
         return ((x - mean) / std)[None, ...].astype(np.float32)
 
-    @staticmethod
-    def _input_quality_warning(img_input) -> Optional[str]:
-        """Flags inputs that clearly differ from training slices (e.g. two slices side by side)."""
+    def _input_quality_warning(self, img_input) -> Optional[str]:
+        """Flags inputs whose shape clearly differs from the training slices (e.g. two slices side by side)."""
         try:
             if isinstance(img_input, (str, Path)):
                 with Image.open(str(img_input)) as im:
@@ -93,7 +92,8 @@ class CNNPredictor:
             else:
                 h, w = img_input.shape[:2]
             ratio = w / max(h, 1)
-            if ratio > 1.6 or ratio < 0.4:
+            expected = float(self.meta.get("train_aspect_ratio", 1.0))
+            if ratio > expected * 1.6 or ratio < expected / 1.6:
                 return ("Image looks like several slices or a cropped figure. Upload a single axial T1 MRI slice "
                         "for a reliable result.")
         except Exception:

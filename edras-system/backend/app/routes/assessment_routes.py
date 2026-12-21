@@ -8,10 +8,53 @@ from flask import Blueprint, request, jsonify, current_app
 from app.models import db, Assessment, Patient, MRIScan, User, PatientReport
 from app.ai_service import ai_service_instance
 
+import time
+import threading
+from collections import defaultdict, deque
+from functools import wraps
+
 logger = logging.getLogger("AssessmentRoutes")
 assessment_bp = Blueprint('assessment', __name__)
 
+# Public deployment: anyone can open the site, so keep strangers' data apart and don't keep their scans.
+PUBLIC_DEMO = os.environ.get('PUBLIC_DEMO', '1') == '1'
+
+_hits = defaultdict(deque)
+_hits_lock = threading.Lock()
+
+
+def rate_limited(max_calls=20, per_seconds=600):
+    """Simple per-IP limit so one visitor can't flood the free server."""
+    def deco(fn):
+        @wraps(fn)
+        def inner(*args, **kwargs):
+            ip = (request.headers.get('X-Forwarded-For', request.remote_addr or '?').split(',')[0]).strip()
+            key, now = (fn.__name__, ip), time.time()
+            with _hits_lock:
+                q = _hits[key]
+                while q and now - q[0] > per_seconds:
+                    q.popleft()
+                if len(q) >= max_calls:
+                    return jsonify({'status': 'error', 'error': 'Too many requests. Please wait a few minutes and try again.'}), 429
+                q.append(now)
+            return fn(*args, **kwargs)
+        return inner
+    return deco
+
+
+def _mask_name(name):
+    """'Eleanor Vance' -> 'E. V.' so public lists never show full names."""
+    parts = [p for p in str(name or '').split() if p]
+    return ' '.join(f"{p[0].upper()}." for p in parts[:3]) or 'Anonymous'
+
+
+def _public(d, key='patient_name'):
+    if PUBLIC_DEMO and key in d:
+        d[key] = _mask_name(d[key])
+    return d
+
 @assessment_bp.route('/analyze-mri', methods=['POST'])
+@rate_limited(max_calls=20, per_seconds=600)
 def analyze_mri():
     """
     Analyzes an uploaded Brain MRI Scan image using the unified Ensemble ML engine,
@@ -40,7 +83,14 @@ def analyze_mri():
             file.save(save_path)
 
             # Run real ML model prediction on the saved file
-            pred = ai_service_instance.predict_mri(save_path)
+            try:
+                pred = ai_service_instance.predict_mri(save_path)
+            finally:
+                if PUBLIC_DEMO:  # don't keep strangers' medical images on the server
+                    try:
+                        os.remove(save_path)
+                    except OSError:
+                        pass
             scan_filename = safe_filename
         else:
             # Fallback simulated array for demonstration / quick API test
@@ -92,7 +142,7 @@ def analyze_mri():
         logger.error(f"Failed to analyze MRI scan: {e}", exc_info=True)
         return jsonify({
             'status': 'error',
-            'error': str(e),
+            'error': 'Could not analyze this file. Upload a single axial brain MRI slice (JPG or PNG).',
             'message': 'An error occurred during MRI scan processing.'
         }), 500
 
@@ -104,7 +154,7 @@ def get_scans():
     """
     try:
         scans = MRIScan.query.order_by(MRIScan.scan_date.desc()).all()
-        return jsonify([s.to_dict() for s in scans]), 200
+        return jsonify([_public(s.to_dict()) for s in scans]), 200
     except Exception as e:
         logger.error(f"Error retrieving scans: {e}")
         return jsonify([]), 200
@@ -202,6 +252,7 @@ def run_assessment():
 
 
 @assessment_bp.route('/upload-patient-report', methods=['POST'])
+@rate_limited(max_calls=10, per_seconds=600)
 def upload_patient_report():
     """
     Handles Patient report & medical document upload (PDF, JPG, PNG, DICOM, CSV).
@@ -260,13 +311,14 @@ def get_patient_reports():
     """
     try:
         reports = PatientReport.query.order_by(PatientReport.upload_date.desc()).all()
-        return jsonify([r.to_dict() for r in reports]), 200
+        return jsonify([_public(r.to_dict()) for r in reports]), 200
     except Exception as e:
         logger.error(f"Error retrieving patient reports: {e}")
         return jsonify([]), 200
 
 
 @assessment_bp.route('/ai-chatbot', methods=['POST'])
+@rate_limited(max_calls=40, per_seconds=600)
 def ai_chatbot():
     """
     Comprehensive Neurological AI Assistant response engine.
@@ -337,9 +389,12 @@ def ai_chatbot():
             )
         elif any(w in message for w in ['model', 'accuracy', 'ai', 'algorithm', 'how it works']):
             reply = (
-                "The EDRAS AI Engine utilizes a Soft-Voting Ensemble Classifier combining tuned Random Forest and Gradient Boosting machines, "
-                "trained on our cross-validated dataset of over 86,000 Brain MRI structural scans. It extracts 17 statistical and anatomical biomarkers, "
-                "including pixel intensity distributions, spatial asymmetry, and ventricle-to-parenchyma ratios, achieving 85.0% accuracy in clinical stage classification."
+                f"EDRAS currently runs the {ai_service_instance.model_name()} model, which classifies the four stages with "
+                f"{ai_service_instance.model_accuracy()}% accuracy on held-out test "
+                + ("patients it never saw in training. " if ai_service_instance.cnn_predictor is not None
+                   else "images (split by image, not by patient, so real-world accuracy is likely lower). ")
+                + 
+                "It reads one axial MRI slice, so treat its output as a research estimate and confirm any result with a neurologist."
             )
         elif any(w in message for w in ['telehealth', 'doctor', 'call', 'appointment', 'consult']):
             reply = (

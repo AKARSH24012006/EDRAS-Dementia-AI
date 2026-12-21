@@ -11,7 +11,7 @@ export default function Patients({ theme }) {
   const [patients, setPatients] = useState([
     { id: 1, patient_uuid: 'P-98421', name: 'Eleanor Vance', dob: '1952-04-12', gender: 'Female', education_years: 16, status: 'Mild Dementia', risk: '78.5%' },
     { id: 2, patient_uuid: 'P-98422', name: 'Arthur Pendelton', dob: '1958-09-24', gender: 'Male', education_years: 14, status: 'Non Demented', risk: '8.2%' },
-    { id: 3, patient_uuid: 'P-98423', name: 'Martha Stewart', dob: '1945-02-18', gender: 'Female', education_years: 12, status: 'Very Mild Dementia', risk: '42.4%' },
+    { id: 3, patient_uuid: 'P-98423', name: 'Margaret Hale', dob: '1945-02-18', gender: 'Female', education_years: 12, status: 'Very Mild Dementia', risk: '42.4%' },
     { id: 4, patient_uuid: 'P-98424', name: 'Robert Thorne', dob: '1947-11-05', gender: 'Male', education_years: 18, status: 'Moderate Dementia', risk: '94.2%' },
     { id: 5, patient_uuid: 'P-98425', name: 'Clara Oswald', dob: '1955-07-30', gender: 'Female', education_years: 15, status: 'Non Demented', risk: '11.8%' }
   ]);

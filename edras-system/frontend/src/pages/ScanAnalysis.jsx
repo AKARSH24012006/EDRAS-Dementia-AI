@@ -455,6 +455,10 @@ export default function ScanAnalysis({ theme }) {
                 </p>
               </div>
 
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                EDRAS is a student research project. This result is an AI estimate from one image and is not a medical diagnosis. Talk to a doctor about any concern.
+              </p>
+
               {/* Action Buttons */}
               <div className="flex items-center space-x-3 pt-2">
                 <button

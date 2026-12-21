@@ -22,7 +22,7 @@ def get_patients():
             seed_data = [
                 ('Eleanor Vance', '1952-04-12', 'Female', 16),
                 ('Arthur Pendelton', '1958-09-24', 'Male', 14),
-                ('Martha Stewart', '1945-02-18', 'Female', 12),
+                ('Margaret Hale', '1945-02-18', 'Female', 12),
                 ('Robert Thorne', '1947-11-05', 'Male', 18),
                 ('Clara Oswald', '1955-07-30', 'Female', 15)
             ]

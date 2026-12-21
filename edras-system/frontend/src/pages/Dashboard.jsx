@@ -15,7 +15,8 @@ export default function Dashboard({ setActiveTab, theme }) {
     total_scans_analyzed: 148,
     high_risk_count: 32,
     avg_dementia_risk_index: 34.2,
-    model_accuracy: 92.6,
+    model_accuracy: null,
+    model_name: '',
     stage_distribution: [
       { name: 'Non Demented (ND)', count: 74, color: '#10b981' },
       { name: 'Very Mild (VMD)', count: 42, color: '#0284c7' },
@@ -27,7 +28,7 @@ export default function Dashboard({ setActiveTab, theme }) {
   const [recentScans, setRecentScans] = useState([
     { id: 101, patient_name: 'Eleanor Vance', patient_age: 74, gender: 'Female', scan_filename: 'OAS1_0028_MR1_100.jpg', predicted_stage: 'Mild Dementia', dementia_risk_score: 78.5, scan_date: '2026-08-04T10:15:00' },
     { id: 102, patient_name: 'Arthur Pendelton', patient_age: 68, gender: 'Male', scan_filename: 'OAS1_0001_MR1_100.jpg', predicted_stage: 'Non Demented', dementia_risk_score: 8.2, scan_date: '2026-08-04T09:30:00' },
-    { id: 103, patient_name: 'Martha Stewart', patient_age: 81, gender: 'Female', scan_filename: 'OAS1_0003_MR1_100.jpg', predicted_stage: 'Very Mild Dementia', dementia_risk_score: 42.4, scan_date: '2026-08-03T16:45:00' },
+    { id: 103, patient_name: 'Margaret Hale', patient_age: 81, gender: 'Female', scan_filename: 'OAS1_0003_MR1_100.jpg', predicted_stage: 'Very Mild Dementia', dementia_risk_score: 42.4, scan_date: '2026-08-03T16:45:00' },
     { id: 104, patient_name: 'Robert Thorne', patient_age: 79, gender: 'Male', scan_filename: 'OAS1_0308_MR1_100.jpg', predicted_stage: 'Moderate Dementia', dementia_risk_score: 94.2, scan_date: '2026-08-03T14:20:00' }
   ]);
 
@@ -158,12 +159,12 @@ export default function Dashboard({ setActiveTab, theme }) {
             </div>
           </div>
           <div className="mt-4 flex items-baseline justify-between">
-            <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{stats.model_accuracy}%</span>
+            <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{stats.model_accuracy != null ? `${stats.model_accuracy}%` : '—'}</span>
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg border border-emerald-500/20">
-              Validated
+              Held-out test
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">5-Fold Cross Validation Score</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">{stats.model_name ? `${stats.model_name}, held-out test set` : 'Held-out test accuracy'}</p>
         </div>
 
       </div>
