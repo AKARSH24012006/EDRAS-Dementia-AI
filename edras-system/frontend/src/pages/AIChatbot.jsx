@@ -193,6 +193,7 @@ export default function AIChatbot({ theme }) {
           <button
             type="submit"
             disabled={!input.trim() || loading}
+            aria-label="Send message"
             className="p-3.5 rounded-2xl btn-soft-primary text-white cursor-pointer disabled:opacity-50 transition-all"
           >
             <Send className="w-5 h-5" />

@@ -85,7 +85,7 @@ export default function ProfileModal({ isOpen, onClose, user, onUpdateUser, them
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+    <div role="dialog" aria-modal="true" aria-label="Edit profile" className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
       <div className="w-full max-w-lg med-panel p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-2xl relative">
         
         {/* Close Button */}

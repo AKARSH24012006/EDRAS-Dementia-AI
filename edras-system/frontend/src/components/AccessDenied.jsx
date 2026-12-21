@@ -15,7 +15,7 @@ export default function AccessDenied({ onReturnToPatientSpace, onSwitchToDoctorL
           <ShieldAlert className="w-8 h-8" />
         </div>
 
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-mono font-bold uppercase mb-3">
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-rose-500/10 text-rose-800 dark:text-rose-300 border border-rose-500/20 text-xs font-mono font-bold uppercase mb-3">
           <Lock className="w-3 h-3" />
           <span>Restricted Clinical Space</span>
         </div>
@@ -46,7 +46,7 @@ export default function AccessDenied({ onReturnToPatientSpace, onSwitchToDoctorL
           </button>
         </div>
 
-        <p className="text-[10px] text-slate-400 font-mono mt-6">
+        <p className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-6">
           HIPAA Audit ID: SEC-403-PATIENT-RESTRICTED • Encryption: AES-256
         </p>
 

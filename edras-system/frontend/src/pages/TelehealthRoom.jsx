@@ -133,14 +133,14 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
       </div>
 
       {permissionError && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{permissionError}</span>
           </div>
           <button
             onClick={startCameraAndMic}
-            className="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-extrabold cursor-pointer hover:bg-amber-700 transition-all shrink-0"
+            className="btn btn-primary btn-sm shrink-0"
           >
             Authorize Camera & Mic Access
           </button>
@@ -257,6 +257,7 @@ export default function TelehealthRoom({ theme, user, setActiveTab }) {
             </h3>
 
             <textarea
+              aria-label="Consultation notes"
               rows="8"
               value={clinicalNotes}
               onChange={(e) => setClinicalNotes(e.target.value)}

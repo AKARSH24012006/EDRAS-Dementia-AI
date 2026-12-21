@@ -128,7 +128,7 @@ export default function SubscriptionPlans({ theme }) {
                   onClick={() => handleSelectPlan(p.name)}
                   className={`w-full py-3.5 rounded-2xl font-extrabold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-emerald-600 text-white shadow-md'
+                      ? 'bg-emerald-700 text-white shadow-md'
                       : p.popular
                       ? 'btn-soft-primary'
                       : 'btn-soft-secondary'
