@@ -16,3 +16,5 @@ Findings (21 Dec 2026)
 - Fusion with age/sex hurt; adding MMSE only matched v1. Fusion is not deployed.
 - The limiting factor is data: 21 Mild and 2 Moderate patients. See the OASIS-3 / ADNI application plan.
 - Next experiments should report age-60+ accuracy and ideally train/evaluate on age 60+ only.
+
+Deployment: Netlify (frontend) and Render (backend) both redeploy automatically on every push to main.
