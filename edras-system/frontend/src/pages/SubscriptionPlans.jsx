@@ -1,158 +1,56 @@
-import React, { useState } from 'react';
-import { Check, ShieldCheck, Zap, Sparkles, Video, Brain, Star, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Minus } from 'lucide-react';
+import { Note, Page } from '../components/ui';
+import Block from '../components/Block';
+import { Typed } from '../components/Lively';
+import { useBrain } from '../lib/brain';
 
-export default function SubscriptionPlans({ theme }) {
-  const [activePlan, setActivePlan] = useState(() => { try { return localStorage.getItem('edras_plan') || 'Quarterly Pro'; } catch { return 'Quarterly Pro'; } });
-  const [upgradedSuccess, setUpgradedSuccess] = useState('');
+const PLANS = [
+  { name: 'Basic Care', price: '$29', cycle: 'a month', line: 'For keeping an eye on one person.' },
+  { name: 'Quarterly Pro', price: '$79', cycle: 'a quarter', line: 'For families working with a clinician.' },
+  { name: 'Yearly Enterprise', price: '$249', cycle: 'a year', line: 'For clinics and research groups.' },
+];
+const ROWS = [
+  ['MRI scan analysis', '10 a month', 'Unlimited', 'Unlimited'],
+  ['Video visits', false, '5 a quarter', 'Unlimited'],
+  ['Assistant, Brain Gym and Risk Plan', true, true, true],
+  ['Printable reports', false, true, true],
+  ['Change over time', false, true, true],
+  ['Data export', false, false, true],
+];
+const Cell = ({ v }) => (v === true ? <Check className="w-5 h-5 text-ok" aria-label="Included" /> : v === false ? <Minus className="w-5 h-5 text-dim" aria-label="Not included" /> : <span>{v}</span>);
 
-  const plans = [
-    {
-      name: 'Basic Care',
-      price: '$29',
-      cycle: 'per month',
-      popular: false,
-      description: 'Essential AI Brain MRI Analysis & Medical Chatbot access for individual patient tracking.',
-      features: [
-        'AI Brain MRI Scan Analysis (10 scans/mo)',
-        'Pretrained NeuroCare AI Chatbot 24/7',
-        'Multi-format File Vault (PDF, JPG, PNG)',
-        'Basic Cognitive Score Tracking'
-      ]
-    },
-    {
-      name: 'Quarterly Pro',
-      price: '$79',
-      cycle: 'per quarter ($26/mo)',
-      popular: true,
-      description: 'Complete patient & clinician telehealth package with 1-on-1 video calls & PDF reports.',
-      features: [
-        'Unlimited AI Brain MRI Scan Analysis',
-        '5 Telehealth Video/Voice Consultations/qtr',
-        'Pretrained NeuroCare AI Chatbot 24/7',
-        'Multi-format File Vault (PDF, JPG, DICOM, CSV)',
-        'Downloadable Clinical Diagnostic PDF Reports',
-        'HIPAA AES-256 Encrypted Storage'
-      ]
-    },
-    {
-      name: 'Yearly Enterprise',
-      price: '$249',
-      cycle: 'per year ($20/mo)',
-      popular: false,
-      description: 'Comprehensive annual care suite for families, clinics, and long-term dementia research.',
-      features: [
-        'Unlimited AI Scans & Multi-Modal Analysis',
-        'Unlimited Telehealth Video & Voice Calls',
-        'Priority Specialist Doctor Consultation',
-        'Longitudinal Cognitive Atrophy Trends',
-        'Dedicated Clinical Account Manager',
-        'Full Institutional Data Export'
-      ]
-    }
-  ];
-
-  const handleSelectPlan = (planName) => {
-    setActivePlan(planName);
-    try { localStorage.setItem('edras_plan', planName); } catch { /* ignore */ }
-    setUpgradedSuccess(`Subscribed to ${planName} Plan (demo checkout, no payment taken).`);
-    setTimeout(() => setUpgradedSuccess(''), 4000);
-  };
-
+export default function SubscriptionPlans() {
+  const [plan, setPlan] = useState(() => { try { return localStorage.getItem('edras_plan') || 'Quarterly Pro'; } catch { return 'Quarterly Pro'; } });
+  const [note, setNote] = useState('');
+  const i = Math.max(0, PLANS.findIndex((p) => p.name === plan));
+  useBrain({ x: 0.62, y: 0.72, scale: 0.42, spin: 0.003 }, { opacity: 0 });
+  const choose = (n) => { setPlan(n); try { localStorage.setItem('edras_plan', n); } catch { /* private mode */ } setNote(`You're on ${n}. No payment was taken.`); };
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-      
-      {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <span className="px-3.5 py-1 text-xs font-extrabold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 rounded-full inline-flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5" /> EDRAS MEDTECH SUBSCRIPTION PLANS
-        </span>
-        <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-          Flexible Care Plans for Patients & Clinicians
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
-          Access AI Brain MRI diagnostic inference, pretrained AI chatbot consultations, and 1-on-1 Telehealth Video Calls.
-        </p>
-      </div>
+    <Page className="pt-10 lg:pt-16">
+      <Typed as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem] max-w-[12ch]" text="Pick how closely you watch." />
+      <p className="lede mt-6">Example pricing for a research prototype. Switching plans is free and nothing is charged.</p>
+      {note && <Note tone="ok" className="mt-8 max-w-xl">{note}</Note>}
 
-      {upgradedSuccess && (
-        <div className="max-w-xl mx-auto p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold flex items-center justify-center space-x-2">
-          <Check className="w-4 h-4" />
-          <span>{upgradedSuccess}</span>
-        </div>
-      )}
-
-      {/* Pricing Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-4">
-        {plans.map((p, idx) => {
-          const isSelected = activePlan === p.name;
+      <div className="mt-14 grid md:grid-cols-3 gap-x-6 gap-y-9" role="radiogroup" aria-label="Plan">
+        {PLANS.map((p, k) => {
+          const on = k === i;
           return (
-            <div
-              key={idx}
-              className={`med-panel p-8 rounded-3xl border relative flex flex-col justify-between transition-all ${
-                p.popular 
-                  ? 'border-cyan-500 shadow-2xl scale-105 bg-gradient-to-b from-sky-500/5 to-transparent' 
-                  : 'border-sky-200/80 dark:border-slate-800'
-              }`}
-            >
-              {p.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-sky-600 to-cyan-600 text-white text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1">
-                  <Star className="w-3 h-3 fill-current" /> MOST POPULAR PLAN
-                </div>
-              )}
-
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 dark:text-white">{p.name}</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium min-h-[36px]">{p.description}</p>
-                </div>
-
-                <div className="flex items-baseline space-x-1">
-                  <span className="text-4xl font-black text-slate-900 dark:text-white font-mono">{p.price}</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">{p.cycle}</span>
-                </div>
-
-                <div className="pt-4 border-t border-sky-100 dark:border-slate-800 space-y-2.5">
-                  {p.features.map((f, i) => (
-                    <div key={i} className="flex items-center space-x-2.5 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                      <div className="p-1 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 shrink-0">
-                        <Check className="w-3.5 h-3.5" />
-                      </div>
-                      <span>{f}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-6">
-                <button
-                  onClick={() => handleSelectPlan(p.name)}
-                  className={`w-full py-3.5 rounded-2xl font-extrabold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-emerald-600 text-white shadow-md'
-                      : p.popular
-                      ? 'btn-soft-primary'
-                      : 'btn-soft-secondary'
-                  }`}
-                >
-                  {isSelected ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Current Active Plan</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Choose {p.name} Plan</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-
-            </div>
+<Block key={p.name} tone={['sky', 'violet', 'mint'][k]} role="radio" aria-checked={on} onClick={() => choose(p.name)} className="min-h-[17rem]">
+              <span className="flex items-center justify-between text-xl font-semibold">{p.name}<span className={`w-6 h-6 rounded-full border-2 grid place-items-center ${on ? 'border-ink' : 'border-line'}`} aria-hidden="true">{on && <span className="w-3 h-3 rounded-full bg-ink" />}</span></span>
+              <span className="block mt-7"><span className={`display text-[4.2rem] tnum `}>{p.price}</span> <span className="text-dim">{p.cycle}</span></span>
+              <span className="block mt-auto pt-6 text-dim">{p.line}</span>
+            </Block>
           );
         })}
       </div>
 
-    </div>
+      <div className="mt-12 overflow-x-auto" tabIndex={0} role="region" aria-label="Plan comparison">
+        <table className="w-full text-left min-w-[36rem]">
+          <thead className="sr-only"><tr><th>Feature</th>{PLANS.map((p) => <th key={p.name}>{p.name}</th>)}</tr></thead>
+          <tbody>{ROWS.map(([f, ...cells]) => <tr key={f} className="border-b border-line"><th scope="row" className="py-5 pr-6 font-normal text-dim w-[34%]">{f}</th>{cells.map((v, k) => <td key={k} className={`py-5 pr-6 w-[22%] ${k === i ? 'text-ink font-semibold' : 'text-dim'}`}><Cell v={v} /></td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </Page>
   );
 }
