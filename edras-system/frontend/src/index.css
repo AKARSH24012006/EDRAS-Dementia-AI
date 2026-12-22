@@ -241,6 +241,8 @@
 .story[data-world="ember"] { --w-bg: #120806; --w-bg2: #24110a; --w-ink: #fff4ec; --w-dim: rgba(255,244,236,.7); --w-faint: rgba(255,244,236,.14); --w-a: #ffc457; --w-b: #ff7a45; --w-c: #ff4f86; --w-panel: rgba(255,255,255,.05); --w-panel-bd: rgba(255,230,210,.12); --w-btn-ink: #1a0b05; }
 .story[data-world="pearl"] { --w-bg: #e9e6f3; --w-bg2: #f7f5fc; --w-ink: #17122e; --w-dim: rgba(23,18,46,.72); --w-faint: rgba(23,18,46,.12); --w-a: #0a8fa0; --w-b: #4a46e8; --w-c: #b026b8; --w-panel: rgba(255,255,255,.6); --w-panel-bd: rgba(23,18,46,.1); --w-btn-ink: #ffffff; color-scheme: light; }
 .story .display { font-family: 'Inter Variable', system-ui, sans-serif; font-variation-settings: "opsz" 32; font-weight: 680; letter-spacing: -0.045em; line-height: .95; }
+.story .display, .story .lede, .story h2, .story h3 { text-shadow: 0 0 28px var(--w-bg), 0 0 8px color-mix(in srgb, var(--w-bg) 70%, transparent); }
+.story .spectrum-text { text-shadow: none; }
 .story .lede { color: var(--w-dim); font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.55; max-width: 34rem; }
 .story .spectrum { background: linear-gradient(100deg, var(--w-a), var(--w-b) 50%, var(--w-c)); }
 .story .spectrum-text { background: linear-gradient(100deg, var(--w-a), var(--w-b) 55%, var(--w-c)); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -239,7 +239,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       if (!drag) { vy += ((reduced ? 0 : cur.spin) - vy) * 0.04; vx *= 0.9; }
       brain.rotation.y += vy; brain.rotation.x = THREE.MathUtils.clamp(brain.rotation.x + vx + (cur.tilt - brain.rotation.x) * 0.02, -0.7, 0.9);
       const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * aspect;
-      holder.position.set(cur.x * halfW, cur.y, 0); holder.scale.setScalar(cur.scale);
+      holder.position.set(cur.x * halfW, cur.y, 0); holder.scale.setScalar(cur.scale * (aspect >= 1 ? Math.min(1, Math.max(0.62, aspect / 1.7)) : 1));
 
       if (!reduced && smat.opacity > 0.01) {
         for (let i = 0; i < NS; i++) {
