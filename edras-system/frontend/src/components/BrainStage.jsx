@@ -249,7 +249,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     function tick(now) {
       raf = 0; if (!visible || document.hidden) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      frames += 1;
+      if (document.hasFocus()) frames += 1; else { frames = 0; slow = 0; } // browsers throttle unfocused windows; that isn't a slow machine
       if (frames > 30) { slow += dt; if (frames === 90) { if (slow / 60 > 0.024 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.75); renderer.setPixelRatio(ratio); U.uPixel.value = ratio; } frames = 0; slow = 0; } }
       const T = target.current, step = dt * 60;
       const s = reduced ? 1 : k(5.5, dt), sf = reduced ? 1 : k(1.6, dt);

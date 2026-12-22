@@ -57,7 +57,7 @@ export default function Dashboard({ setActiveTab, user }) {
         <button onClick={() => setActiveTab('scan-analysis')} className="s-btn s-btn-main">Read a new scan</button>
         <button onClick={() => setActiveTab('patients')} className="s-btn s-btn-line">See patients</button>
       </>}>
-        {stats ? <>EDRAS has read <b className="text-ink">{total} scan{total === 1 ? '' : 's'}</b>. {flagged ? <><b className="text-ink">{flagged}</b> look{flagged === 1 ? 's' : ''} mild or worse and need{flagged === 1 ? 's' : ''} a closer look.</> : 'None of them look mild or worse.'}</> : 'Getting today’s numbers…'}
+        {stats && !total ? 'No scans yet. Read the first one and it will show up here.' : stats ? <>EDRAS has read <b className="text-ink">{total} scan{total === 1 ? '' : 's'}</b>. {flagged ? <><b className="text-ink">{flagged}</b> look{flagged === 1 ? 's' : ''} mild or worse and need{flagged === 1 ? 's' : ''} a closer look.</> : 'None of them look mild or worse.'}</> : 'Getting today’s numbers…'}
       </Hero>
       {sample && <Page><Note>Showing sample data until the server responds.</Note></Page>}
 
