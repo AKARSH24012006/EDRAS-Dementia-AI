@@ -338,6 +338,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
         let x = cx + q.slot[0] * unit * 1.13, y = small ? cy - unit * 1.5 : cy - q.slot[1] * unit * 0.92;
         if (small) x = W / 2;
         const left = Math.max(m, Math.min(W - tw - m, x - (small || q.align === 'mid' ? tw / 2 : q.align === 'end' ? tw : 0)));
+        if (!Number.isFinite(left + y + ax + ay)) return; // the brain has no size yet; a bad value here would stick
         s.x = s.x === undefined ? left : s.x + (left - s.x) * k(14, dt0);
         tag.style.transform = `translate(${s.x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%)`; tag.style.opacity = s.a;
         if (tag.dataset.on !== String(on && !small || i === active)) tag.dataset.on = String(on && !small || i === active);

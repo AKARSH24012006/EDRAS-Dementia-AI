@@ -53,7 +53,7 @@ function AccountMenu({ user, world, setWorld, onOpenProfile, onLogout }) {
   const row = 'w-full flex items-center gap-3 px-3 min-h-12 rounded-2xl text-left hover:bg-line';
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Account menu" className="block rounded-full">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${initials(user?.full_name)}, account menu`} className="block rounded-full">
         {user?.profile_pic ? <img src={user.profile_pic} alt="" className="w-11 h-11 rounded-full object-cover" />
           : <span className="w-11 h-11 rounded-full bg-ink text-[var(--w-btn-ink)] grid place-items-center text-sm font-bold">{initials(user?.full_name)}</span>}
       </button>

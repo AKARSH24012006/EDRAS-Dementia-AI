@@ -96,12 +96,12 @@ export default function Patients() {
             <ul className="rows">
               {shown.map((p) => (
                 <li key={p.id || p.patient_uuid}>
-                  <button onClick={() => setHistoryFor(p)} onMouseEnter={() => setLook(p)} onMouseLeave={() => setLook(null)} onFocus={() => setLook(p)} onBlur={() => setLook(null)} aria-label={`Open records for ${p.name}`}
+                  <button onClick={() => setHistoryFor(p)} onMouseEnter={() => setLook(p)} onMouseLeave={() => setLook(null)} onFocus={() => setLook(p)} onBlur={() => setLook(null)}
                     className="group w-full text-left py-6 grid grid-cols-[1fr_auto] md:grid-cols-[1.5fr_1fr_1fr_auto] items-center gap-x-8 transition-[padding] hover:pl-3">
                     <span className="min-w-0"><span className="block text-xl sm:text-2xl font-semibold tracking-tight truncate">{p.name}</span><span className="text-dim md:hidden">{[p.age, p.gender?.toLowerCase()].filter(Boolean).join(', ')}</span></span>
                     <span className="hidden md:block text-dim">{[p.age != null && `${p.age} years`, p.gender?.toLowerCase()].filter(Boolean).join(', ')}</span>
                     <span>{p.stage ? <StageName stage={p.stage} className="font-semibold" /> : <span className="text-dim">{p.assessment_count ? `${p.assessment_count} assessment${p.assessment_count > 1 ? 's' : ''}` : 'No scan yet'}</span>}</span>
-                    <ArrowRight className="hidden md:block w-6 h-6 text-dim transition-transform group-hover:translate-x-2" aria-hidden="true" />
+                    <ArrowRight className="hidden md:block w-6 h-6 text-dim transition-transform group-hover:translate-x-2" aria-hidden="true" /><span className="sr-only">Open records</span>
                   </button>
                 </li>
               ))}

@@ -155,7 +155,7 @@ export default function ScanAnalysis() {
               </div>
             ) : (
               <button onClick={() => inputRef.current?.click()} className="surface w-full min-h-[14rem] flex flex-col items-center justify-center gap-3 text-center px-6">
-                <Upload className="w-9 h-9 text-accent" aria-hidden="true" /><span className="text-xl font-semibold">Drop slices here, or choose files</span><span className="text-dim max-w-sm">JPG or PNG, seen from above (axial T1). Three to five from the same scan work best.</span>
+                <Upload className="w-9 h-9 text-accent" aria-hidden="true" /><span className="text-xl font-semibold">Drop slices here, or choose files</span><span className="text-dim max-w-sm">JPG or PNG, seen from above (axial T1). Several from the same scan are better than one.</span>
               </button>
             )}
           </div>

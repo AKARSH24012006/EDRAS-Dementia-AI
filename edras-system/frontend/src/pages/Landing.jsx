@@ -370,7 +370,7 @@ export default function Landing({ signedIn, appHome, world, setWorld }) {
             <div className="max-w-[38rem]">
               <Reveal as="p" className="display text-[6rem] sm:text-[9rem] lg:text-[11rem] tabular-nums"><span className="spectrum-text">{MODEL_FACTS.scanAccuracy}%</span></Reveal>
               <Reveal as="h2" className="text-2xl sm:text-3xl font-semibold mt-2" delay={150} text="right on patients it had never seen." />
-              <Reveal as="p" className="lede mt-4" delay={260}>Tested once, on {MODEL_FACTS.testPatients} people kept out of training. For people over 60, the group it's meant for, that drops to {MODEL_FACTS.scanAccuracy60}%.</Reveal>
+              <Reveal as="p" className="lede mt-4" delay={260}>Tested once, on {MODEL_FACTS.testPatients} people kept out of training. For people over 60, the group it's meant for, that drops to {MODEL_FACTS.scanAccuracy60}%. These are for a whole scan. From a single picture it's {MODEL_FACTS.sliceAccuracy}%.</Reveal>
               <ul className="mt-9 space-y-4">
                 {MODEL_FACTS.recall.map(([s, r], i) => (
                   <li key={s}>
