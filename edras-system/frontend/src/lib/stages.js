@@ -20,24 +20,24 @@ export function normaliseStage(name = '') {
 
 export const stageMeta = (name) => STAGE_META[normaliseStage(name)] || { i: -1, short: name || 'Unknown', cdr: '', fg: 'text-muted', bg: 'bg-surface-2', fill: 'bg-muted', hex: 'var(--muted)' };
 
-// Recorded outputs of the trained model on held-out OASIS patients (never seen in training).
-// Used on the landing page when the free server is asleep; the live model is tried first.
+// Computer-drawn slices, not patients: OASIS terms do not allow sharing real scans publicly.
+// `drawnAs` is what the drawing imitates, not a diagnosis. `recorded` is the real model's output on the drawing.
 export const SAMPLE_SCANS = [
   {
-    id: 'nd', file: '/samples/non_demented-0244-113.jpg', patient: 'OAS1_0244', truth: 'Non Demented',
-    recorded: { predicted: 'Very Mild Dementia', probs: { "Non Demented": 0.0603, "Very Mild Dementia": 0.7688, "Mild Dementia": 0.1169, "Moderate Dementia": 0.0539 } },
+    id: 'nd', file: '/samples/synthetic-healthy-1.jpg', drawnAs: 'Non Demented',
+    recorded: { predicted: 'Non Demented', probs: { 'Non Demented': 0.7367, 'Very Mild Dementia': 0.1426, 'Mild Dementia': 0.0541, 'Moderate Dementia': 0.0666 } },
   },
   {
-    id: 'vmd', file: '/samples/very_mild_dementia-0046-115.jpg', patient: 'OAS1_0046', truth: 'Very Mild Dementia',
-    recorded: { predicted: 'Very Mild Dementia', probs: { "Non Demented": 0.0858, "Very Mild Dementia": 0.861, "Mild Dementia": 0.0204, "Moderate Dementia": 0.0328 } },
+    id: 'vmd', file: '/samples/synthetic-very-mild-1.jpg', drawnAs: 'Very Mild Dementia',
+    recorded: { predicted: 'Non Demented', probs: { 'Non Demented': 0.6471, 'Very Mild Dementia': 0.2264, 'Mild Dementia': 0.0575, 'Moderate Dementia': 0.069 } },
   },
   {
-    id: 'md', file: '/samples/mild_dementia-0184-110.jpg', patient: 'OAS1_0184', truth: 'Mild Dementia',
-    recorded: { predicted: 'Mild Dementia', probs: { "Non Demented": 0.1307, "Very Mild Dementia": 0.1525, "Mild Dementia": 0.669, "Moderate Dementia": 0.0478 } },
+    id: 'md', file: '/samples/synthetic-mild-1.jpg', drawnAs: 'Mild Dementia',
+    recorded: { predicted: 'Non Demented', probs: { 'Non Demented': 0.4665, 'Very Mild Dementia': 0.3943, 'Mild Dementia': 0.0657, 'Moderate Dementia': 0.0735 } },
   },
   {
-    id: 'mod', file: '/samples/moderate_dementia-0351-150.jpg', patient: 'OAS1_0351', truth: 'Moderate Dementia',
-    recorded: { predicted: 'Mild Dementia', probs: { "Non Demented": 0.3902, "Very Mild Dementia": 0.0796, "Mild Dementia": 0.4777, "Moderate Dementia": 0.0525 } },
+    id: 'mod', file: '/samples/synthetic-moderate-1.jpg', drawnAs: 'Moderate Dementia',
+    recorded: { predicted: 'Non Demented', probs: { 'Non Demented': 0.4697, 'Very Mild Dementia': 0.3959, 'Mild Dementia': 0.0649, 'Moderate Dementia': 0.0695 } },
   },
 ];
 

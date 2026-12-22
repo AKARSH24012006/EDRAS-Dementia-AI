@@ -73,3 +73,11 @@ desktop.ini
 # ==============================
 *.log
 logs/
+
+# Real patient scans must never be committed (OASIS / ADNI terms)
+training/demo_test_scans/
+OAS1_*
+OAS2_*
+OAS3*
+*.nii
+*.nii.gz

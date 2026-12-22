@@ -17,8 +17,6 @@ function Hero({ signedIn, appHome }) {
 
   const res = live[sel.id] || sel.recorded;
   const isLive = !!live[sel.id];
-  const right = res.predicted === sel.truth;
-  const conf = res.probs ? Math.round(res.probs[res.predicted] * 100) : null;
 
   const runLive = async () => {
     setRunning(true); setErr('');
@@ -56,9 +54,9 @@ function Hero({ signedIn, appHome }) {
         <div className="lightbox p-3 sm:p-4 shadow-[var(--shadow-2)]">
           <div className="grid sm:grid-cols-[1.35fr_1fr] gap-4">
             <div className="relative rounded-lg overflow-hidden bg-black aspect-[2/1] sm:aspect-auto sm:min-h-[15rem] grid place-items-center">
-              <img key={sel.id} src={sel.file} alt={`Axial MRI slice from patient ${sel.patient}`} className="w-full h-full object-contain scale-[1.35] sm:scale-[1.3] rise" width="496" height="248" />
+              <img key={sel.id} src={sel.file} alt={"Computer-drawn axial brain slice"} className="w-full h-full object-contain scale-[1.35] sm:scale-[1.3] rise" width="496" height="248" />
               {running && <div className="sweep" aria-hidden="true" />}
-              <span className="absolute left-2.5 top-2 text-[0.72rem] text-white/60 tnum">{sel.patient} · axial T1</span>
+              <span className="absolute left-2.5 top-2 text-[0.72rem] text-white/60 tnum">Computer drawing</span>
             </div>
             <div className="px-1 sm:pr-2 py-1 flex flex-col">
               <p className="text-white/60 text-sm">Model's estimate</p>
@@ -73,15 +71,13 @@ function Hero({ signedIn, appHome }) {
           {/* film strip */}
           <div className="mt-4 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Choose a sample scan">
             {SAMPLE_SCANS.map((s) => {
-              const r = live[s.id] || s.recorded;
               const on = s.id === sel.id;
               return (
                 <button key={s.id} role="radio" aria-checked={on} onClick={() => { setSel(s); setErr(''); }}
                   className={`group text-left rounded-md overflow-hidden border cursor-pointer transition-colors ${on ? 'border-[#b39cf0]' : 'border-white/15 hover:border-white/40'}`}>
                   <img src={s.file} alt="" className="w-full aspect-[2/1] object-cover bg-black" loading="lazy" width="496" height="248" />
                   <span className={`flex items-center justify-between gap-1 px-1.5 py-1 text-[0.7rem] ${on ? 'text-white' : 'text-white/60'}`}>
-                    <span className="truncate"><span className="sm:hidden">{stageMeta(s.truth).cdr}</span><span className="hidden sm:inline">{stageMeta(s.truth).short}</span></span>
-                    {r.predicted === s.truth ? <Check className="w-3.5 h-3.5 text-[#6cc4a1] shrink-0" aria-label="model agreed" /> : <Cross className="w-3.5 h-3.5 text-[#f0767d] shrink-0" aria-label="model disagreed" />}
+                    <span className="truncate"><span className="sm:hidden">{stageMeta(s.drawnAs).cdr}</span><span className="hidden sm:inline">{stageMeta(s.drawnAs).short}</span></span>
                   </span>
                 </button>
               );
@@ -90,8 +86,7 @@ function Hero({ signedIn, appHome }) {
         </div>
         <figcaption className="mt-3 text-sm text-ink-soft leading-relaxed max-w-[40rem]">
           <span className="font-semibold text-ink">Figure 1.</span>{' '}
-          Patient {sel.patient}, held out from training. Clinical label: <span className="font-semibold">{stageMeta(sel.truth).short}</span> ({stageMeta(sel.truth).cdr}).
-          The model says <span className="font-semibold">{stageMeta(res.predicted).short}</span>{conf !== null && <> at {conf}%</>}, {right ? 'which matches.' : 'which is wrong.'}{' '}
+          A computer drawing that imitates <span className="font-semibold">{stageMeta(sel.drawnAs).short}</span>, not a patient, so the answer says nothing about accuracy.{' '}
           {isLive ? 'Computed just now on the live server.' : 'Recorded output of the trained model.'}
           {err && <span className="block text-st3 mt-1" role="status">{err}</span>}
         </figcaption>
@@ -227,7 +222,7 @@ export default function Landing({ signedIn, appHome, theme, toggleTheme }) {
           <div className="max-w-[76rem] mx-auto px-5 sm:px-8 py-16 flex flex-col md:flex-row md:items-end justify-between gap-8">
             <div className="max-w-xl">
               <h2 className="display text-[2rem] leading-tight text-ink">Try it with a sample scan</h2>
-              <p className="mt-3 text-ink-soft leading-relaxed">No MRI at hand? The scan page includes held-out OASIS slices for every stage. Sign in with a demo account in one click.</p>
+              <p className="mt-3 text-ink-soft leading-relaxed">No MRI at hand? The scan page includes computer-drawn slices to try. Sign in with a demo account in one click.</p>
             </div>
             <Link to={signedIn ? '/app/scan-analysis' : '/signin'} state={{ from: '/app/scan-analysis' }} className="btn btn-primary text-base px-5 self-start md:self-auto">Analyse a scan</Link>
           </div>

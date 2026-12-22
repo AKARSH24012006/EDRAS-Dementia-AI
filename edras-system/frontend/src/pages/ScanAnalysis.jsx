@@ -8,10 +8,10 @@ import { STAGES, stageMeta } from '../lib/stages';
 const Brain3DVisualizer = lazy(() => import('../components/Brain3DVisualizer'));
 
 const SAMPLE_SETS = {
-  'Non Demented': ['non_demented-0244-113', 'non_demented-0284-139', 'non_demented-0326-123'],
-  'Very Mild Dementia': ['very_mild_dementia-0046-115', 'very_mild_dementia-0142-131', 'very_mild_dementia-0362-153'],
-  'Mild Dementia': ['mild_dementia-0184-110', 'mild_dementia-0184-137', 'mild_dementia-0291-102'],
-  'Moderate Dementia': ['moderate_dementia-0351-138', 'moderate_dementia-0351-150', 'moderate_dementia-0351-157'],
+  'Non Demented': [1, 2, 3].map((k) => `synthetic-healthy-${k}`),
+  'Very Mild Dementia': [1, 2, 3].map((k) => `synthetic-very-mild-${k}`),
+  'Mild Dementia': [1, 2, 3].map((k) => `synthetic-mild-${k}`),
+  'Moderate Dementia': [1, 2, 3].map((k) => `synthetic-moderate-${k}`),
 };
 const MAX_SLICES = 8;
 
@@ -181,7 +181,7 @@ export default function ScanAnalysis({ theme }) {
             )}
 
             <div className="mt-4">
-              <p className="text-sm text-ink-soft">No scan at hand? Load three held-out slices for a stage:</p>
+              <p className="text-sm text-ink-soft">No scan at hand? Load three computer-drawn slices:</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {STAGES.map((s) => (
                   <button key={s} onClick={() => loadSample(s)} disabled={!!loadingSample} aria-pressed={sampleOf === s}
@@ -255,8 +255,8 @@ export default function ScanAnalysis({ theme }) {
                 {inputWarning && <Notice tone="warn" icon={AlertTriangle}>{inputWarning}</Notice>}
                 {source === 'model' && conf < 55 && !inputWarning && <Notice tone="info" icon={Info}>The model is unsure between stages. Treat this as a prompt for clinical review, not an answer.</Notice>}
                 {sampleOf && source === 'model' && (
-                  <Notice tone={sampleOf === result.predicted_stage ? 'ok' : 'info'} icon={Info}>
-                    These are held-out slices from a patient clinically rated <strong>{stageMeta(sampleOf).short}</strong>. The model {sampleOf === result.predicted_stage ? 'agrees.' : 'disagrees, which happens: see its accuracy by stage on the home page.'}
+                  <Notice tone="info" icon={Info}>
+                    These are <strong>computer drawings</strong>, not a patient. The answer says nothing about how accurate EDRAS is.
                   </Notice>
                 )}
               </div>
