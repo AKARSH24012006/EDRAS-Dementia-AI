@@ -1,306 +1,398 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Check, X as Cross, Puzzle, Leaf, MessageCircle, HeartHandshake, Video, FileText, Sun, Moon, Loader2, Play,
-  Upload, Cpu, ClipboardCheck, ArrowRight, Sparkles, Code2, ShieldCheck,
-} from 'lucide-react';
-import Logo from '../components/Logo';
-import { ProbBars, Ring, useReveal } from '../components/ui';
-import { BackendStatus } from '../components/Shell';
-import { SAMPLE_SCANS, MODEL_FACTS, stageMeta } from '../lib/stages';
+import { Check, X as Cross, Loader2, Play, ArrowDown, RotateCcw, Code2 } from 'lucide-react';
+import { LogoMark } from '../components/Logo';
+import { SAMPLE_SCANS, MODEL_FACTS, STAGES, stageMeta } from '../lib/stages';
 import { http, useBackendMode } from '../lib/backend';
+import { WORLDS } from '../lib/worlds';
 
-const NeuroBrain = lazy(() => import('../components/NeuroBrain'));
+const BrainStage = lazy(() => import('../components/BrainStage'));
 const REPO = 'https://github.com/AKARSH24012006/EDRAS-Dementia-AI';
+const SEVERITY = [5, 35, 65, 92];
+const riskOf = (probs) => (probs ? STAGES.reduce((a, s, i) => a + (probs[s] || 0) * SEVERITY[i], 0) : 20);
+const SLICES = ['/samples/mild_dementia-0184-110.jpg', '/samples/mild_dementia-0184-137.jpg', '/samples/mild_dementia-0291-102.jpg'];
+const STAGE_STOPS = [['Healthy', 0], ['Very mild', 0.33], ['Mild', 0.66], ['Moderate', 1]];
 
-function Hero({ signedIn, appHome, theme, toggleTheme }) {
-  const go = signedIn ? '/app/scan-analysis' : '/signin';
-  return (
-    <section className="holo holo-grid !rounded-none !rounded-b-[2.25rem] overflow-hidden">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <header className="flex items-center gap-6 h-20">
-          <Link to="/" aria-label="EDRAS home"><Logo light /></Link>
-          <nav aria-label="Page sections" className="hidden md:flex items-center gap-7 text-[0.92rem] text-white/70 ml-4">
-            <a href="#demo" className="hover:text-white">Live demo</a>
-            <a href="#how" className="hover:text-white">How it works</a>
-            <a href="#accuracy" className="hover:text-white">Accuracy</a>
-            <a href="#features" className="hover:text-white">Features</a>
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden sm:inline-flex"><BackendStatus light /></span>
-            <button onClick={toggleTheme} className="btn btn-outline-light !min-h-11 !w-11 !px-0" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-              {theme === 'dark' ? <Sun className="w-[1.1rem] h-[1.1rem]" /> : <Moon className="w-[1.1rem] h-[1.1rem]" />}
-            </button>
-            {signedIn
-              ? <Link to={appHome} className="btn btn-light btn-sm sm:!min-h-11 sm:!px-5">Open app</Link>
-              : <Link to="/signin" className="btn btn-light btn-sm sm:!min-h-11 sm:!px-5">Sign in</Link>}
-          </div>
-        </header>
-
-        <div className="grid lg:grid-cols-[1.02fr_1fr] gap-6 lg:gap-4 items-center pt-8 sm:pt-12 pb-14 lg:pb-20">
-          <div className="relative z-10">
-            <span className="chip chip-dark rise"><Sparkles className="w-3.5 h-3.5 text-cyan-300" />UROP research · SRM Institute of Science and Technology</span>
-            <h1 className="mt-6 text-[2.6rem] sm:text-[3.5rem] lg:text-[4.1rem] font-bold leading-[1.04] text-white rise" style={{ animationDelay: '60ms' }}>
-              Spot the <span className="grad-text">early signs of dementia</span> in a brain MRI.
-            </h1>
-            <p className="mt-6 text-[1.08rem] leading-relaxed text-white/70 max-w-[36rem] rise" style={{ animationDelay: '120ms' }}>
-              Upload a few slices of a scan. EDRAS's deep-learning model estimates the dementia stage in seconds, shows how sure it is,
-              and gives you a report to take to a clinician.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3 rise" style={{ animationDelay: '180ms' }}>
-              <Link to={go} state={{ from: '/app/scan-analysis' }} className="btn btn-light text-base !px-6 !min-h-12">Analyse a scan<ArrowRight className="w-4 h-4" /></Link>
-              <a href="#demo" className="btn btn-outline-light text-base !px-6 !min-h-12"><Play className="w-4 h-4" />See it on real patients</a>
-            </div>
-            <dl className="mt-12 grid grid-cols-3 max-w-[34rem] rise" style={{ animationDelay: '240ms' }}>
-              {[[`${MODEL_FACTS.scanAccuracy}%`, 'accuracy on unseen patients'], ['4', 'stages, CDR 0 to 2'], ['~3 s', 'to read a scan']].map(([v, l], i) => (
-                <div key={l} className={`${i ? 'pl-5 border-l border-white/12' : ''} pr-3`}>
-                  <dt className="sr-only">{l}</dt>
-                  <dd className="font-display text-[1.7rem] sm:text-[2rem] font-bold text-white tnum">{v}</dd>
-                  <dd className="text-[0.78rem] text-white/55 mt-1 leading-snug">{l}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="relative h-[22rem] sm:h-[30rem] lg:h-[36rem] -mx-5 sm:mx-0">
-            <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,.35),transparent_65%)] blur-2xl" aria-hidden="true" />
-            <Suspense fallback={null}><NeuroBrain risk={38} parallax className="absolute inset-0" label="Rotating 3D brain. Drag to turn it." /></Suspense>
-            <div className="hidden sm:block absolute left-0 lg:-left-6 top-[14%] glass !bg-white/10 !border-white/15 !shadow-none px-4 py-3 text-white float" style={{ backdropFilter: 'blur(14px)' }}>
-              <p className="text-[0.7rem] text-white/60">Hippocampus</p>
-              <p className="text-sm font-semibold flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-amber-300" />Early volume loss</p>
-            </div>
-            <div className="hidden sm:block absolute right-0 bottom-[10%] w-64 glass !bg-white/10 !border-white/15 !shadow-none p-4 text-white float" style={{ animationDelay: '-3s', backdropFilter: 'blur(14px)' }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[0.7rem] text-white/60">Model estimate</p>
-                <span className="text-[0.7rem] text-emerald-300 font-semibold">86% sure</span>
-              </div>
-              <p className="font-display text-lg font-bold mt-0.5">Very mild dementia</p>
-              <div className="mt-2.5 flex h-1.5 rounded-full overflow-hidden bg-white/10">
-                <span className="bg-emerald-400" style={{ width: '9%' }} /><span className="bg-blue-400" style={{ width: '86%' }} /><span className="bg-amber-400" style={{ width: '2%' }} /><span className="bg-red-400" style={{ width: '3%' }} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+function useWorld() {
+  const [world, setWorld] = useState(() => { try { return localStorage.getItem('edras_world') || 'bio'; } catch { return 'bio'; } });
+  useEffect(() => { try { localStorage.setItem('edras_world', world); } catch { /* private mode */ } }, [world]);
+  return [world, setWorld];
 }
 
-function Demo() {
+/* ---------------- chapter: the model reads real patients ---------------- */
+function ReadDemo({ onRisk }) {
   const mode = useBackendMode();
   const [sel, setSel] = useState(SAMPLE_SCANS[1]);
   const [live, setLive] = useState({});
   const [running, setRunning] = useState(false);
   const [err, setErr] = useState('');
   const res = live[sel.id] || sel.recorded;
-  const isLive = !!live[sel.id];
   const right = res.predicted === sel.truth;
-  const conf = res.probs ? Math.round(res.probs[res.predicted] * 100) : null;
+  useEffect(() => { onRisk(riskOf(res.probs)); }, [res, onRisk]);
 
   const runLive = async () => {
     setRunning(true); setErr('');
     try {
       const blob = await fetch(sel.file).then((r) => r.blob());
-      const fd = new FormData();
-      fd.append('files', blob, sel.file.split('/').pop());
-      fd.append('patient_name', 'Website sample');
+      const fd = new FormData(); fd.append('files', blob, sel.file.split('/').pop()); fd.append('patient_name', 'Website sample');
       const { data } = await http.post('/api/assessments/analyze-mri', fd, { timeout: 90000 });
       setLive((l) => ({ ...l, [sel.id]: { predicted: data.scan.predicted_stage, probs: data.class_probabilities } }));
-    } catch (e) {
-      setErr(e?.response ? 'The server could not analyse this scan just now.' : 'The server is asleep or offline, so the recorded result is shown.');
-    } finally { setRunning(false); }
+    } catch (e) { setErr(e?.response ? 'The server could not read this scan just now.' : 'The server is asleep or offline, so you are seeing the recorded answer.'); }
+    finally { setRunning(false); }
   };
 
   return (
-    <section id="demo" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 scroll-mt-6">
-      <div className="max-w-2xl reveal">
-        <span className="chip"><ShieldCheck className="w-3.5 h-3.5" />Patients the model never saw</span>
-        <h2 className="mt-4 text-[2rem] sm:text-[2.5rem] font-bold leading-tight text-ink">Try it on real, held-out brain scans</h2>
-        <p className="mt-3 text-muted text-[1.02rem]">Pick a patient. You'll see the doctor's rating next to the model's answer, including the ones it gets wrong.</p>
+    <div className="s-panel p-4 sm:p-6">
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Choose a patient">
+        {SAMPLE_SCANS.map((s) => {
+          const on = s.id === sel.id; const r = live[s.id] || s.recorded;
+          return (
+            <button key={s.id} role="radio" aria-checked={on} onClick={() => { setSel(s); setErr(''); }}
+              className={`rounded-2xl overflow-hidden border-2 text-left cursor-pointer transition-all ${on ? 'border-[var(--w-ink)]' : 'border-transparent opacity-60 hover:opacity-100'}`}>
+              <img src={s.file} alt="" className="w-full aspect-[2/1] object-cover bg-black" loading="lazy" width="496" height="248" />
+              <span className="flex items-center justify-between px-2 py-1.5 text-[0.72rem]">
+                <span className="truncate">{stageMeta(s.truth).short}</span>
+                {r.predicted === s.truth ? <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" aria-label="model agreed" /> : <Cross className="w-3.5 h-3.5 shrink-0 text-rose-400" aria-label="model disagreed" />}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="mt-10 glass p-3 sm:p-4 reveal">
-        <div className="grid lg:grid-cols-[1.35fr_1fr] gap-3 sm:gap-4">
-          <div className="holo holo-grid relative min-h-[16rem] sm:min-h-[22rem] grid place-items-center">
-            <img key={sel.id} src={sel.file} alt={`Axial MRI slice from patient ${sel.patient}`} className="w-full h-full max-h-[22rem] object-contain p-4 rise" width="496" height="248" />
-            {running && <div className="sweep" aria-hidden="true" />}
-            <span className="hidden sm:block absolute left-4 top-3 text-xs text-white/65 tnum">{sel.patient} · axial T1</span>
-            <span className="absolute right-4 top-3 chip chip-dark !py-1">Doctor's rating: {stageMeta(sel.truth).short}</span>
-          </div>
-          <div className="p-3 sm:p-4 flex flex-col">
-            <p className="text-sm text-muted">Model's estimate</p>
-            <div className="mt-1 flex items-center gap-3 flex-wrap">
-              <p className="font-display text-[2rem] font-bold text-ink leading-tight">{stageMeta(res.predicted).short}</p>
-              <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1 ${right ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>
-                {right ? <Check className="w-3.5 h-3.5" /> : <Cross className="w-3.5 h-3.5" />}{right ? 'Matches the doctor' : 'Disagrees with the doctor'}
-              </span>
-            </div>
-            <div className="mt-5"><ProbBars key={sel.id + isLive} probs={res.probs} predicted={res.predicted} /></div>
-            <div className="mt-auto pt-5 flex flex-wrap items-center gap-3">
-              <button onClick={runLive} disabled={running || isLive} className="btn btn-primary btn-sm">
-                {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-                {isLive ? 'Live result' : running ? (mode === 'live' ? 'Reading…' : 'Waking server…') : 'Run on the live model'}
-              </button>
-              <p className="text-xs text-muted">{isLive ? 'Computed just now on the EDRAS server.' : `Recorded output${conf !== null ? `, ${conf}% sure` : ''}.`}</p>
-            </div>
-            {err && <p className="mt-2 text-sm text-red-600 dark:text-red-300" role="status">{err}</p>}
-          </div>
+      <div className="mt-6 grid sm:grid-cols-2 gap-6 items-end">
+        <div>
+          <p className="text-sm" style={{ color: 'var(--w-dim)' }}>Doctor's rating</p>
+          <p className="display text-[2rem] mt-1">{stageMeta(sel.truth).short}</p>
+          <p className="text-sm mt-4" style={{ color: 'var(--w-dim)' }}>EDRAS says</p>
+          <p className="display text-[2rem] mt-1 spectrum-text">{stageMeta(res.predicted).short}</p>
+          <p className="mt-3 text-sm font-semibold flex items-center gap-1.5">{right ? <><Check className="w-4 h-4 text-emerald-400" />Same answer as the doctor</> : <><Cross className="w-4 h-4 text-rose-400" />A miss. It happens, see below.</>}</p>
         </div>
-        <div className="mt-3 sm:mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3" role="radiogroup" aria-label="Choose a patient">
-          {SAMPLE_SCANS.map((s) => {
-            const r = live[s.id] || s.recorded;
-            const on = s.id === sel.id;
+        <ul className="space-y-2.5" aria-label="How sure the model is about each stage">
+          {STAGES.map((s) => {
+            const p = res.probs?.[s] ?? 0; const top = s === res.predicted;
             return (
-              <button key={s.id} role="radio" aria-checked={on} onClick={() => { setSel(s); setErr(''); }}
-                className={`group flex items-center gap-3 p-2 rounded-2xl border text-left cursor-pointer transition-all ${on ? 'border-blue-500 bg-blue-500/8 shadow-[0_10px_24px_-14px_rgba(37,99,235,.8)]' : 'border-[var(--line)] hover:border-blue-400/60'}`}>
-                <img src={s.file} alt="" className="w-16 sm:w-20 aspect-[2/1] object-cover rounded-lg bg-black" loading="lazy" width="496" height="248" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-ink truncate">{stageMeta(s.truth).short}</span>
-                  <span className={`text-xs font-semibold inline-flex items-center gap-1 ${r.predicted === s.truth ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
-                    {r.predicted === s.truth ? <Check className="w-3.5 h-3.5" /> : <Cross className="w-3.5 h-3.5" />}{r.predicted === s.truth ? 'Correct' : 'Missed'}
-                  </span>
-                </span>
-              </button>
+              <li key={s + sel.id + (live[sel.id] ? 'l' : '')}>
+                <div className="flex justify-between text-sm" style={{ color: top ? 'var(--w-ink)' : 'var(--w-dim)' }}><span>{stageMeta(s).short}</span><span className="tabular-nums font-semibold">{Math.round(p * 100)}%</span></div>
+                <div className="mt-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--w-faint)' }}>
+                  <div className="h-full rounded-full spectrum bar-fill" style={{ width: `${Math.max(p * 100, 1)}%`, opacity: top ? 1 : 0.45 }} />
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
-    </section>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button onClick={runLive} disabled={running || !!live[sel.id]} className="s-btn s-btn-line !min-h-11 disabled:opacity-60 disabled:cursor-default">
+          {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+          {live[sel.id] ? 'Read live just now' : running ? (mode === 'live' ? 'Reading the scan…' : 'Waking the server, up to a minute…') : 'Ask the live model'}
+        </button>
+        <span className="text-sm" style={{ color: 'var(--w-dim)' }}>{live[sel.id] ? 'Answer computed on the EDRAS server.' : 'Showing the answer the model gave before.'}</span>
+      </div>
+      {err && <p className="mt-3 text-sm text-rose-400" role="status">{err}</p>}
+    </div>
   );
 }
 
-const STEPS = [
-  [Upload, 'Upload slices', 'Drop in one to eight axial T1 slices from the same MRI as JPG or PNG. Three to five give the steadiest answer.'],
-  [Cpu, 'AI reads every slice', 'An EfficientNet-B0 network fine-tuned on the OASIS-1 study scores each slice for four stages, then averages them.'],
-  [ClipboardCheck, 'Get a clear report', 'Stage, confidence, a warning when slices disagree, and a printable PDF to bring to a neurologist.'],
-];
-
-const FEATURES = [
-  [Puzzle, 'Brain Gym', 'Four short memory and attention tests modelled on clinical screens. Track your own trend week to week.', ''],
-  [Leaf, 'Risk Plan', 'The 14 risk factors you can change, from the 2024 Lancet Commission, turned into a personal checklist.', 'green'],
-  [MessageCircle, 'AI Assistant', 'Ask about stages, scans or results in plain language, by typing or by voice.', 'violet'],
-  [Video, 'Telehealth', 'Video visits between patients and clinicians, with consultation notes saved to the record.', 'rose'],
-  [HeartHandshake, 'Patient Space', 'Patients keep their reports in one place and see what each result means.', 'amber'],
-  [FileText, 'PDF reports', 'Every scan becomes a clean one-page report you can print or share with a doctor.', ''],
-];
-
-export default function Landing({ signedIn, appHome, theme, toggleTheme }) {
-  useReveal();
-  const go = signedIn ? '/app/scan-analysis' : '/signin';
+/* ---------------- feature: reaction test ---------------- */
+function ReactionTest() {
+  const [state, setState] = useState('idle');
+  const [ms, setMs] = useState(null);
+  const [best, setBest] = useState(null);
+  const t0 = useRef(0); const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const press = () => {
+    if (state === 'idle' || state === 'done' || state === 'early') {
+      setState('wait'); timer.current = setTimeout(() => { t0.current = performance.now(); setState('go'); }, 1200 + Math.random() * 2000);
+    } else if (state === 'wait') { clearTimeout(timer.current); setState('early'); }
+    else if (state === 'go') { const v = Math.round(performance.now() - t0.current); setMs(v); setBest((b) => (b === null ? v : Math.min(b, v))); setState('done'); }
+  };
+  const label = { idle: 'Tap to start', wait: 'Wait for it…', go: 'Tap now!', done: `${ms} ms. Tap to go again`, early: 'Too early. Tap to retry' }[state];
   return (
-    <div className="min-h-screen relative">
-      <div className="aurora" aria-hidden="true" />
-      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Skip to content</a>
-      <Hero signedIn={signedIn} appHome={appHome} theme={theme} toggleTheme={toggleTheme} />
+    <div className="flex flex-col h-full">
+      <h3 className="text-xl font-semibold">Test your reaction speed</h3>
+      <p className="mt-2 text-[0.95rem]" style={{ color: 'var(--w-dim)' }}>Processing speed is one of the first things to slow. Brain Gym has four short tests like this one and tracks your trend.</p>
+      <button onClick={press} aria-live="polite"
+        className={`mt-6 flex-1 min-h-[11rem] rounded-[1.5rem] grid place-items-center text-lg font-semibold cursor-pointer transition-colors duration-150 select-none ${state === 'go' ? 'spectrum text-white' : ''}`}
+        style={state === 'go' ? {} : { background: 'var(--w-faint)', color: state === 'early' ? '#fb7185' : 'var(--w-ink)' }}>
+        <span className="flex flex-col items-center gap-2">
+          <span className={`w-14 h-14 rounded-full ${state === 'go' ? 'bg-white' : ''}`} style={state === 'go' ? {} : { border: '2px solid var(--w-dim)' }} aria-hidden="true" />
+          {label}
+        </span>
+      </button>
+      <p className="mt-3 text-sm" style={{ color: 'var(--w-dim)' }}>{best !== null ? `Your best: ${best} ms. Most adults land between 200 and 300 ms.` : 'Most adults land between 200 and 300 ms.'}</p>
+    </div>
+  );
+}
 
-      <main id="content">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 -mt-px pt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-muted reveal">
-          <span className="font-semibold text-ink-2">Built with</span>
-          {['OASIS-1 MRI study', 'EfficientNet-B0', 'PyTorch', 'ONNX Runtime', 'Flask', 'React'].map((t) => <span key={t} className="font-display font-semibold">{t}</span>)}
+/* ---------------- feature: risk factors ---------------- */
+const FACTORS = ['Hearing loss', 'High LDL cholesterol', 'Depression', 'Head injury', 'Physical inactivity', 'Diabetes', 'Smoking', 'High blood pressure', 'Obesity', 'Heavy drinking', 'Social isolation', 'Air pollution', 'Untreated vision loss', 'Less education'];
+function RiskFactors() {
+  const [on, setOn] = useState(() => new Set());
+  const n = on.size; const C = 2 * Math.PI * 34;
+  const toggle = (f) => setOn((s) => { const x = new Set(s); if (x.has(f)) x.delete(f); else x.add(f); return x; });
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-xl font-semibold">Fourteen things you can change</h3>
+          <p className="mt-2 text-[0.95rem]" style={{ color: 'var(--w-dim)' }}>The 2024 Lancet Commission links nearly half of dementia cases to these. Tap the ones you're already handling.</p>
         </div>
+        <div className="relative w-20 h-20 shrink-0" aria-label={`${n} of 14 handled`} role="img">
+          <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90"><defs><linearGradient id="rf" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--w-a)" /><stop offset="1" stopColor="var(--w-c)" /></linearGradient></defs>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="var(--w-faint)" strokeWidth="7" />
+            <circle cx="40" cy="40" r="34" fill="none" stroke="url(#rf)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - n / 14)} style={{ transition: 'stroke-dashoffset .5s ease' }} />
+          </svg>
+          <span className="absolute inset-0 grid place-items-center text-lg font-bold tabular-nums">{n}/14</span>
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {FACTORS.map((f) => <button key={f} onClick={() => toggle(f)} aria-pressed={on.has(f)} className="s-chip">{on.has(f) && <Check className="w-3.5 h-3.5" />}{f}</button>)}
+      </div>
+      <p className="mt-auto pt-4 text-sm" style={{ color: 'var(--w-dim)' }}>{n === 0 ? 'The Risk Plan turns each one into small weekly steps.' : n < 7 ? 'Good start. The Risk Plan suggests your next step for the rest.' : n < 14 ? 'You are ahead of most people. Keep it up.' : 'All fourteen. Impressive.'}</p>
+    </div>
+  );
+}
 
-        <Demo />
+/* ---------------- feature: assistant ---------------- */
+const QA = [
+  ['What does "very mild" mean?', 'It matches a score of 0.5 on the clinical dementia rating scale: small memory slips a doctor can measure but that do not stop daily life. It is the stage where early action helps most.'],
+  ['Can EDRAS diagnose me?', 'No. It gives an estimate from MRI slices that a doctor can use as one signal among many. Only a clinician can diagnose dementia.'],
+  ['Which slices should I upload?', 'Axial T1 slices through the middle of the brain, three to five from the same scan. Crop away labels and rulers first.'],
+];
+function Assistant() {
+  const [q, setQ] = useState(null); const [typed, setTyped] = useState('');
+  useEffect(() => {
+    if (q === null) return undefined;
+    const full = QA[q][1]; let i = 0; setTyped('');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(full); return undefined; }
+    const id = setInterval(() => { i += 3; setTyped(full.slice(0, i)); if (i >= full.length) clearInterval(id); }, 18);
+    return () => clearInterval(id);
+  }, [q]);
+  return (
+    <div className="flex flex-col h-full">
+      <h3 className="text-xl font-semibold">Ask anything, in plain words</h3>
+      <p className="mt-2 text-[0.95rem]" style={{ color: 'var(--w-dim)' }}>The assistant explains stages, scans and results, by text or voice.</p>
+      <div className="mt-5 flex-1 min-h-[9rem] rounded-[1.5rem] p-4 space-y-3" style={{ background: 'var(--w-faint)' }} aria-live="polite">
+        {q === null ? <p className="text-sm" style={{ color: 'var(--w-dim)' }}>Pick a question below.</p> : (
+          <>
+            <p className="ml-auto max-w-[85%] w-fit rounded-2xl rounded-br-md px-3.5 py-2 text-sm spectrum text-white">{QA[q][0]}</p>
+            <p className="max-w-[92%] w-fit rounded-2xl rounded-bl-md px-3.5 py-2 text-sm" style={{ background: 'var(--w-panel)', border: '1px solid var(--w-panel-bd)' }}>{typed}</p>
+          </>
+        )}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">{QA.map(([t], i) => <button key={t} onClick={() => setQ(i)} aria-pressed={q === i} className="s-chip">{t}</button>)}</div>
+    </div>
+  );
+}
 
-        <section id="how" className="max-w-7xl mx-auto px-5 sm:px-8 py-16 scroll-mt-6">
-          <div className="text-center max-w-2xl mx-auto reveal">
-            <h2 className="text-[2rem] sm:text-[2.5rem] font-bold leading-tight text-ink">From scan to answer in three steps</h2>
-            <p className="mt-3 text-muted text-[1.02rem]">No setup, no installs. It runs in your browser.</p>
+/* ---------------- page ---------------- */
+export default function Landing({ signedIn, appHome }) {
+  const [world, setWorld] = useWorld();
+  const brain = useRef(null);
+  const [atrophy, setAtrophy] = useState(0);
+  const [sliceIdx, setSliceIdx] = useState(0);
+  const [chapter, setChapter] = useState('hero');
+  const readRisk = useRef(20);
+  const sliceRef = useRef(null);
+  const go = signedIn ? '/app/scan-analysis' : '/signin';
+  const W = WORLDS[world];
+
+  useEffect(() => { document.title = 'EDRAS · See dementia in a brain MRI'; }, []);
+
+  const direct = useCallback(() => {
+    const vh = window.innerHeight, mobile = window.innerWidth < 900;
+    let active = 'hero';
+    document.querySelectorAll('[data-chapter]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top <= vh * 0.5 && r.bottom > vh * 0.5) active = el.dataset.chapter;
+    });
+    setChapter(active);
+    const side = (v) => (mobile ? 0 : v);
+    const b = brain.current; if (!b) return;
+    if (active === 'hero') b.set({ x: side(0.5), y: mobile ? 0.95 : 0, scale: mobile ? 0.62 : 0.8, slice: 0, atrophy: 0, opacity: 1, spin: 0.0028, focus: -1 });
+    else if (active === 'slice') {
+      const r = sliceRef.current.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / (r.height - vh)));
+      setSliceIdx(Math.min(2, Math.floor(p * 3)));
+      b.set({ x: side(-0.45), y: mobile ? 0.95 : 0, scale: mobile ? 0.62 : 0.82, slice: 1, sliceY: 0.78 - p * 1.25, atrophy: 0, opacity: 1, spin: 0.0012, focus: -1 });
+    } else if (active === 'age') b.set({ x: side(0.42), y: mobile ? 1.05 : 0, scale: mobile ? 0.58 : 0.88, slice: 0, opacity: 1, spin: 0.0016, focus: -1 });
+    else if (active === 'read') b.set({ x: side(-0.5), y: mobile ? 0.6 : 0, scale: mobile ? 0.7 : 0.78, slice: 0, atrophy: Math.max(0, (readRisk.current - 5) / 87), opacity: mobile ? 0.45 : 1, spin: 0.0028, focus: -1 });
+    else if (active === 'how' || active === 'try') b.set({ x: 0, y: 0, scale: 1.25, slice: 0, atrophy: 0, opacity: W.light ? 0.14 : 0.2, spin: 0.0015, focus: -1 });
+    else if (active === 'honest') b.set({ x: side(0.48), y: mobile ? 0.95 : 0, scale: mobile ? 0.6 : 0.85, slice: 0, atrophy: 0.25, opacity: mobile ? 0.5 : 1, spin: 0.0028, focus: 1 });
+    else if (active === 'start') b.set({ x: 0, y: mobile ? 1.05 : 0.6, scale: mobile ? 0.58 : 0.62, slice: 0, atrophy: 0, opacity: 1, spin: 0.005, focus: -1 });
+  }, [W.light]);
+
+  useEffect(() => {
+    let raf = 0;
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(direct); };
+    window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on);
+    const t = setTimeout(direct, 50);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); clearTimeout(t); cancelAnimationFrame(raf); };
+  }, [direct]);
+
+  // let the brain gather itself once the engine has loaded
+  useEffect(() => { const t = setInterval(() => { if (brain.current) { brain.current.set({ form: 1 }); direct(); clearInterval(t); } }, 100); return () => clearInterval(t); }, [direct]);
+  useEffect(() => { if (chapter === 'age') brain.current?.set({ atrophy }); }, [atrophy, chapter]);
+  const onRisk = useCallback((r) => { readRisk.current = r; if (chapter === 'read') brain.current?.set({ atrophy: Math.max(0, (r - 5) / 87) }); }, [chapter]);
+
+  const stageAt = STAGE_STOPS.reduce((a, s) => (atrophy >= s[1] - 0.165 ? s : a), STAGE_STOPS[0])[0];
+  const dim = { color: 'var(--w-dim)' };
+
+  return (
+    <div className="story relative min-h-screen overflow-x-clip" data-world={world}>
+      <Suspense fallback={null}>
+        <BrainStage ref={brain} world={world} initial={{ form: 0 }} className="fixed inset-0 z-0" label="A 3D brain made of light. It changes as you scroll. Drag to turn it." />
+      </Suspense>
+
+      <header className="fixed top-0 inset-x-0 z-30">
+        <div className="max-w-[90rem] mx-auto px-5 sm:px-10 h-20 flex items-center gap-8">
+          <Link to="/" className="flex items-center gap-3" aria-label="EDRAS home"><LogoMark className="w-9 h-9" /><span className="font-semibold text-lg tracking-tight">EDRAS</span></Link>
+          <nav aria-label="Chapters" className="hidden md:flex gap-7 text-[0.95rem]" style={dim}>
+            <a href="#slice" className="hover:text-[var(--w-ink)]">How it sees</a>
+            <a href="#read" className="hover:text-[var(--w-ink)]">Try it</a>
+            <a href="#try" className="hover:text-[var(--w-ink)]">More tools</a>
+            <a href="#honest" className="hover:text-[var(--w-ink)]">Accuracy</a>
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <Link to={signedIn ? appHome : '/signin'} className="s-btn s-btn-line !min-h-11 !px-5 text-[0.95rem]">{signedIn ? 'Open app' : 'Sign in'}</Link>
           </div>
-          <ol className="mt-12 grid md:grid-cols-3 gap-5 relative">
-            <div className="hidden md:block absolute top-[3.1rem] left-[16%] right-[16%] h-px bg-gradient-to-r from-cyan-400/0 via-blue-500/50 to-violet-500/0" aria-hidden="true" />
-            {STEPS.map(([Icon, t, d], i) => (
-              <li key={t} className="glass p-6 text-center reveal" style={{ transitionDelay: `${i * 90}ms` }}>
-                <span className="icon-tile mx-auto !w-14 !h-14 !rounded-2xl relative"><Icon className="w-6 h-6" aria-hidden="true" />
-                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white dark:bg-slate-900 text-[0.7rem] font-bold grid place-items-center text-primary shadow">{i + 1}</span>
-                </span>
-                <h3 className="mt-5 font-semibold text-lg text-ink">{t}</h3>
-                <p className="mt-2 text-muted leading-relaxed text-[0.95rem]">{d}</p>
-              </li>
-            ))}
-          </ol>
+        </div>
+      </header>
+
+      <main className="relative z-10">
+        <section data-chapter="hero" className="min-h-[100svh] flex items-end md:items-center">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-16 md:pb-0 pt-[46svh] md:pt-0">
+            <h1 className="display text-[3.1rem] sm:text-[5rem] lg:text-[6.6rem] max-w-[11ch]">Memory leaves a mark.</h1>
+            <p className="lede mt-6">EDRAS finds it in a brain MRI in about three seconds, and tells you how sure it is. A research project tested on {MODEL_FACTS.testPatients} patients it had never seen.</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link to={go} state={{ from: '/app/scan-analysis' }} className="s-btn s-btn-main">Analyse a scan</Link>
+              <a href="#slice" className="s-btn s-btn-line">See how it works<ArrowDown className="w-4 h-4 s-cue" /></a>
+            </div>
+          </div>
         </section>
 
-        <section id="accuracy" className="max-w-7xl mx-auto px-5 sm:px-8 py-16 scroll-mt-6">
-          <div className="holo holo-grid p-6 sm:p-10 lg:p-12 grid lg:grid-cols-[0.9fr_1.1fr] gap-10 items-center reveal">
-            <div>
-              <span className="chip chip-dark"><ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />Honest numbers</span>
-              <h2 className="mt-4 text-[2rem] sm:text-[2.4rem] font-bold leading-tight text-white">Tested once, on {MODEL_FACTS.testPatients} patients it never trained on</h2>
-              <p className="mt-4 text-white/65 leading-relaxed">No patient appears in both training and testing, so these numbers show how it does on someone new. It's strong at telling healthy from impaired, and still learning the later stages.</p>
-              <div className="mt-8 flex items-center gap-6">
-                <Ring value={MODEL_FACTS.scanAccuracy} size={132} stroke={11} dark label={`${MODEL_FACTS.scanAccuracy}%`} sub="per scan" />
-                <div className="text-sm text-white/70 space-y-1.5">
-                  <p><span className="text-white font-semibold">{MODEL_FACTS.sliceAccuracy}%</span> per single slice</p>
-                  <p><span className="text-white font-semibold">{MODEL_FACTS.trainPatients}</span> patients used for training</p>
-                  <p><span className="text-white font-semibold">EfficientNet-B0</span>, calibrated</p>
+        <section id="slice" ref={sliceRef} data-chapter="slice" className="relative h-[280vh]">
+          <div className="sticky top-0 h-[100svh] flex items-end md:items-center">
+            <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-10 md:pb-0 grid md:grid-cols-2">
+              <div className="md:col-start-2 md:pl-8">
+                <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[12ch]">An MRI is a stack of slices.</h2>
+                <p className="lede mt-5">Each image is one cut through the brain. EDRAS reads three to five from the middle, where memory lives. Keep scrolling to move the cut.</p>
+                <div className="mt-7 relative w-full max-w-[26rem] aspect-[2/1] rounded-[1.5rem] overflow-hidden bg-black border" style={{ borderColor: 'var(--w-faint)' }}>
+                  {SLICES.map((src, i) => (
+                    <img key={src} src={src} alt={i === sliceIdx ? `MRI slice ${i + 1} of 3` : ''} className="absolute inset-0 w-full h-full object-contain transition-opacity duration-500" style={{ opacity: i === sliceIdx ? 1 : 0 }} width="496" height="248" />
+                  ))}
+                  <span className="absolute left-3 bottom-2.5 text-xs text-white/75 tabular-nums">Slice {sliceIdx + 1} of 3</span>
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl bg-white/[.04] border border-white/10 p-5 sm:p-6">
-              <p className="text-sm text-white/65 mb-5">How often each stage is recognised</p>
-              <ul className="space-y-5">
-                {MODEL_FACTS.recall.map(([s, r], i) => {
-                  const m = stageMeta(s);
-                  return (
-                    <li key={s}>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="flex items-center gap-2 text-white font-semibold"><span className={`w-2 h-2 rounded-full ${m.fill}`} />{m.long}</span>
-                        <span className="text-white/60 tnum"><span className="text-white font-semibold">{r}%</span> · {MODEL_FACTS.cohort[i]} training patients</span>
-                      </div>
-                      <div className="mt-2 h-2.5 rounded-full bg-white/10 overflow-hidden">
-                        <div className={`h-full rounded-full bg-gradient-to-r ${m.grad}`} style={{ width: `${Math.max(r, 1.5)}%`, boxShadow: `0 0 16px ${m.hex}88` }} />
-                      </div>
-                    </li>
-                  );
-                })}
+          </div>
+        </section>
+
+        <section data-chapter="age" className="min-h-[100svh] flex items-end md:items-center">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-16">
+            <div className="max-w-[36rem]">
+              <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]">Dementia reshapes the brain.</h2>
+              <p className="lede mt-5">The memory centre, the hippocampus, shrinks. The fluid spaces in the middle, the ventricles, swell to fill the gap. Drag to watch it happen.</p>
+              <div className="mt-9 s-panel p-5 sm:p-6">
+                <div className="flex items-baseline justify-between">
+                  <label htmlFor="age-slider" className="text-sm" style={dim}>Stage</label>
+                  <span className="display text-[2.2rem]" aria-live="polite">{stageAt}</span>
+                </div>
+                <input id="age-slider" type="range" min="0" max="100" value={Math.round(atrophy * 100)} onChange={(e) => setAtrophy(e.target.value / 100)} className="mt-2" aria-valuetext={stageAt} />
+                <div className="flex justify-between text-xs" style={dim}>{STAGE_STOPS.map(([l]) => <span key={l}>{l}</span>)}</div>
+                <dl className="mt-6 grid grid-cols-2 gap-4">
+                  <div><dt className="text-sm" style={dim}>Ventricles</dt><dd className="display text-[1.9rem] tabular-nums mt-1">+{Math.round(atrophy * 85)}%</dd></div>
+                  <div><dt className="text-sm" style={dim}>Hippocampus</dt><dd className="display text-[1.9rem] tabular-nums mt-1">−{Math.round(atrophy * 40)}%</dd></div>
+                </dl>
+                <p className="mt-4 text-xs" style={dim}>An illustration, exaggerated so you can see it. Real change is subtler, which is why a trained model helps.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="read" data-chapter="read" className="min-h-[100svh] flex items-center scroll-mt-20">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20 grid md:grid-cols-2">
+            <div className="md:col-start-2 md:pl-8">
+              <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]">EDRAS learned to see it.</h2>
+              <p className="lede mt-5 mb-8">Pick a patient the model never saw in training, and compare its answer with the doctor's.</p>
+              <ReadDemo onRisk={onRisk} />
+            </div>
+          </div>
+        </section>
+
+        <section data-chapter="how" className="min-h-[90svh] flex items-center">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20">
+            <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[14ch]">Slices in. A report out.</h2>
+            <ol className="mt-14 grid md:grid-cols-3 gap-10 md:gap-6 relative">
+              <div className="hidden md:block absolute top-5 left-0 right-0 h-px spectrum opacity-60" aria-hidden="true" />
+              {[['Upload', 'Drop three to five axial slices from one MRI. JPG or PNG.', '10 seconds'], ['Read', 'The network scores every slice for four stages and averages them.', 'about 3 seconds'], ['Report', 'The stage, how sure it is, warnings, and a one-page PDF for a doctor.', 'instant']].map(([t, d, time], i) => (
+                <li key={t} className="relative">
+                  <span className="relative z-10 grid place-items-center w-10 h-10 rounded-full spectrum text-white font-bold">{i + 1}</span>
+                  <h3 className="mt-6 text-2xl font-semibold">{t}</h3>
+                  <p className="mt-2 max-w-[22rem]" style={dim}>{d}</p>
+                  <p className="mt-4 text-sm font-semibold spectrum-text w-fit">{time}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="try" data-chapter="try" className="min-h-[100svh] flex items-center scroll-mt-20">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20">
+            <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[15ch]">A scan is one signal. Try the others.</h2>
+            <div className="mt-12 grid lg:grid-cols-[1fr_1.25fr_1fr] gap-5">
+              <div className="s-panel p-6"><ReactionTest /></div>
+              <div className="s-panel p-6"><RiskFactors /></div>
+              <div className="s-panel p-6"><Assistant /></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="honest" data-chapter="honest" className="min-h-[100svh] flex items-center scroll-mt-20">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20">
+            <div className="max-w-[38rem]">
+              <p className="display text-[6rem] sm:text-[9rem] lg:text-[11rem] spectrum-text tabular-nums">{MODEL_FACTS.scanAccuracy}%</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold mt-2">right on patients it had never seen.</h2>
+              <p className="lede mt-4">Tested once, on {MODEL_FACTS.testPatients} people kept out of training. It is strong at telling healthy from impaired, and honest about what it can't do yet.</p>
+              <ul className="mt-9 space-y-4">
+                {MODEL_FACTS.recall.map(([s, r], i) => (
+                  <li key={s}>
+                    <div className="flex justify-between"><span>{stageMeta(s).long}</span><span className="tabular-nums font-semibold">{r}%</span></div>
+                    <div className="mt-1.5 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--w-faint)' }}><div className="h-full rounded-full spectrum" style={{ width: `${Math.max(r, 1)}%` }} /></div>
+                    {i === 3 && <p className="mt-2 text-sm" style={dim}>Only two such patients exist in the training data. More data, not more training, will fix this.</p>}
+                  </li>
+                ))}
               </ul>
-              <p className="mt-6 text-sm text-white/60 leading-relaxed">Moderate dementia isn't detected yet: the dataset has only two such patients. More data, not more training time, will fix that.</p>
             </div>
           </div>
         </section>
 
-        <section id="features" className="max-w-7xl mx-auto px-5 sm:px-8 py-16 scroll-mt-6">
-          <div className="max-w-2xl reveal">
-            <h2 className="text-[2rem] sm:text-[2.5rem] font-bold leading-tight text-ink">More than a scan reader</h2>
-            <p className="mt-3 text-muted text-[1.02rem]">A scan is one signal. EDRAS covers the rest of brain health too.</p>
-          </div>
-          <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map(([Icon, t, d, tone], i) => (
-              <li key={t} className="glass p-6 med-card reveal" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-                <span className={`icon-tile ${tone}`}><Icon className="w-5 h-5" aria-hidden="true" /></span>
-                <h3 className="mt-5 font-semibold text-lg text-ink">{t}</h3>
-                <p className="mt-2 text-muted leading-relaxed text-[0.95rem]">{d}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-6 pb-20">
-          <div className="relative overflow-hidden rounded-[2rem] grad-bg p-8 sm:p-12 text-white reveal">
-            <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-white/15 blur-3xl" aria-hidden="true" />
-            <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-              <div className="max-w-xl">
-                <h2 className="text-[1.9rem] sm:text-[2.4rem] font-bold leading-tight">Analyse your first scan now</h2>
-                <p className="mt-3 text-white/80 text-[1.02rem]">No MRI at hand? The scan page has real held-out slices for every stage. One-click demo accounts, nothing to sign up for.</p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link to={go} state={{ from: '/app/scan-analysis' }} className="btn btn-light text-base !px-6 !min-h-12">Analyse a scan<ArrowRight className="w-4 h-4" /></Link>
-                <a href="#demo" className="btn btn-outline-light text-base !px-6 !min-h-12">Try the demo</a>
-              </div>
+        <section data-chapter="start" className="min-h-[100svh] flex items-end">
+          <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-16 text-center">
+            <h2 className="display text-[2.8rem] sm:text-[4.6rem] lg:text-[6rem]">Bring a scan.<br />Or borrow one of ours.</h2>
+            <p className="lede mx-auto mt-5">The scan page has real held-out slices for every stage. Demo accounts take one click.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link to={go} state={{ from: '/app/scan-analysis' }} className="s-btn s-btn-main">Analyse a scan</Link>
+              <a href={REPO} target="_blank" rel="noreferrer" className="s-btn s-btn-line"><Code2 className="w-4 h-4" />Read the code</a>
             </div>
+            <p className="mt-14 text-sm max-w-xl mx-auto" style={dim}>A UROP research project at SRM Institute of Science and Technology by Akarsh Nehra and Abhay Goyal. MRI data from the OASIS-1 study. EDRAS is not a medical device and does not give a diagnosis.</p>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-[var(--line)]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid md:grid-cols-[1fr_auto] gap-8 text-sm text-muted">
-          <div className="space-y-3 max-w-2xl">
-            <Logo />
-            <p className="pt-1">A UROP research project at SRM Institute of Science and Technology by Akarsh Nehra and Abhay Goyal. MRI data from the OASIS-1 study.</p>
-            <p>EDRAS is not a medical device and does not give a diagnosis. Talk to a doctor about any concern.</p>
-          </div>
-          <a href={REPO} target="_blank" rel="noreferrer" className="btn btn-quiet btn-sm self-start"><Code2 className="w-4 h-4" />Source on GitHub</a>
-        </div>
-      </footer>
+      <div className="fixed left-4 sm:left-8 bottom-4 sm:bottom-6 z-30 s-panel !rounded-full p-1.5 flex items-center gap-1" role="radiogroup" aria-label="Colour world">
+        {Object.entries(WORLDS).map(([id, w]) => (
+          <button key={id} role="radio" aria-checked={world === id} onClick={() => setWorld(id)} title={w.name}
+            className={`flex items-center gap-2 rounded-full pl-1.5 pr-3 min-h-9 text-sm cursor-pointer transition-colors ${world === id ? 'bg-[var(--w-ink)] text-[var(--w-btn-ink)] font-semibold' : ''}`}
+            style={world === id ? {} : dim}>
+            <span className="w-6 h-6 rounded-full" style={{ background: `conic-gradient(${w.c1}, ${w.c2}, ${w.c3}, ${w.c1})` }} aria-hidden="true" />
+            <span className={world === id ? '' : 'hidden sm:inline'}>{w.name}</span>
+          </button>
+        ))}
+      </div>
+      {chapter === 'age' && atrophy > 0 && (
+        <button onClick={() => setAtrophy(0)} className="fixed right-4 sm:right-8 bottom-4 sm:bottom-6 z-30 s-btn s-btn-line !min-h-11 s-panel"><RotateCcw className="w-4 h-4" />Reset</button>
+      )}
     </div>
   );
 }
