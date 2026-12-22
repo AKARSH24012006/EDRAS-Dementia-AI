@@ -71,6 +71,16 @@ class AIService:
             except Exception as e:
                 logger.error(f"AIService: CNN predictor failed to initialise: {e}")
 
+        # 1c. Optional age-60+ screening model (healthy vs any impairment), used when its files are present
+        self.screen_predictor = None
+        if CNNPredictor is not None:
+            try:
+                from ai_engine.cnn_engine import MODELS_DIR
+                scr = CNNPredictor(onnx_path=MODELS_DIR / "dementia_screen.onnx", meta_path=MODELS_DIR / "dementia_screen_meta.json")
+                self.screen_predictor = scr if scr.is_ready else None
+            except Exception as e:
+                logger.error(f"AIService: screening model failed to initialise: {e}")
+
         # 2. Initialize Multimodal Neural Network
         self.multimodal_labels = ['Healthy Control (HC)', 'Mild Cognitive Impairment (MCI)', 'Alzheimer\'s Disease (AD)']
         self.multimodal_model = None
@@ -106,16 +116,42 @@ class AIService:
     def model_name(self) -> str:
         return 'EfficientNet-B0 CNN' if self.cnn_predictor is not None else 'RF + GBM ensemble (17 features)'
 
+    def screen_scan(self, paths, age=None):
+        """Healthy-vs-impaired estimate from the 60+ screening model, or None when it is absent."""
+        if self.screen_predictor is None or not paths:
+            return None
+        try:
+            import numpy as _np
+            p = _np.mean([self.screen_predictor.slice_probs(x) for x in paths], axis=0)
+            m = self.screen_predictor.meta
+            min_age = m.get("min_age", 60)
+            return {
+                "impairment_probability": round(float(p[1]) * 100, 1),
+                "result": m["classes"][int(p[1] >= 0.5)],
+                "applies": age is None or age >= min_age,
+                "note": (f"Screening model trained on people aged {min_age}+." if age is None or age >= min_age
+                         else f"Screening model is only validated for people aged {min_age}+; treat this result with extra caution."),
+                "test_accuracy": round(float(m.get("metrics", {}).get("B_scan_acc_age60", 0)) * 100, 1),
+                "test_auc": m.get("metrics", {}).get("B_auc"),
+            }
+        except Exception as e:
+            logger.error(f"Screening prediction failed: {e}")
+            return None
+
     def predict_scan(self, paths, age=None, male=None, mmse=None) -> Dict[str, Any]:
         """Several slices of one scan plus optional age/sex/MMSE. Falls back to single-slice prediction."""
+        result = None
         if self.cnn_predictor is not None and paths:
             try:
                 feats = MRITissueFeatureExtractor.extract_from_image(paths[0])
-                return self.cnn_predictor.predict_mri(paths[0], features=feats, extra_inputs=paths[1:],
-                                                      age=age, male=male, mmse=mmse)
+                result = self.cnn_predictor.predict_mri(paths[0], features=feats, extra_inputs=paths[1:],
+                                                        age=age, male=male, mmse=mmse)
             except Exception as e:
                 logger.error(f"CNN multi-slice prediction failed: {e}. Falling back to single slice.")
-        return self.predict_mri(paths[0])
+        if result is None:
+            result = self.predict_mri(paths[0])
+        result["screening"] = self.screen_scan(paths, age)
+        return result
 
     def predict_mri(self, img_input: Union[str, Path, Image.Image, np.ndarray]) -> Dict[str, Any]:
         """

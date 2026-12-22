@@ -20,6 +20,7 @@ export default function ScanAnalysis({ theme }) {
   const [mmseScore, setMmseScore] = useState('');
   const [mocaScore, setMocaScore] = useState('');
   const [analysisInfo, setAnalysisInfo] = useState(null);
+  const [screening, setScreening] = useState(null);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
@@ -81,6 +82,7 @@ export default function ScanAnalysis({ theme }) {
       setSource(src);
       setInputWarning(data.input_warning || null);
       setAnalysisInfo({ slices: data.slices_used || 1, inputs: data.inputs_used || 'image' });
+      setScreening(data.screening || null);
       setAnalyzing(false);
     };
 
@@ -474,6 +476,19 @@ export default function ScanAnalysis({ theme }) {
                   {result.recommendations}
                 </p>
               </div>
+
+              {screening && source === 'model' && (
+                <div className={`p-4 rounded-2xl border ${screening.impairment_probability >= 50 ? 'border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800' : 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800'}`}>
+                  <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Age 60+ screening</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                    {screening.result} · {screening.impairment_probability}% chance of impairment
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 font-medium">
+                    A separate model that only answers "healthy or not" for people over 60
+                    ({screening.test_accuracy}% accurate on unseen patients). {screening.note}
+                  </p>
+                </div>
+              )}
 
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
                 EDRAS is a student research project. This result is an AI estimate from one image and is not a medical diagnosis. Talk to a doctor about any concern.

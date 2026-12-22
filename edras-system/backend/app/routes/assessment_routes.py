@@ -145,6 +145,7 @@ def analyze_mri():
             'model': pred.get('model', 'ensemble'),
             'input_warning': pred.get('input_warning'),
             'slices_used': pred.get('slices_used', 1),
+            'screening': pred.get('screening'),
             'inputs_used': pred.get('inputs_used', 'image'),
             'biomarker_features': pred.get('features', {}),
             'message': f'MRI Scan analyzed successfully. Diagnosis: {stage} ({risk_score:.1f}% risk score).'
