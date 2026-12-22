@@ -3,6 +3,7 @@ import { ArrowRight, Loader2, Trash2, Upload } from 'lucide-react';
 import { http, isNetworkError, serverMessage } from '../lib/backend';
 import { Hero, H2, Note, Page, StageScale } from '../components/ui';
 import Reveal from '../components/Reveal';
+import { CardsDemo, ChatDemo, CountUp, DotsDemo, Mark, useInView } from '../components/Lively';
 import Block from '../components/Block';
 import { riskToAtrophy, useBrain } from '../lib/brain';
 import { fmtDate, useLocalState } from '../lib/hooks';
@@ -13,14 +14,20 @@ const SAMPLE = { stage: 'Very Mild Dementia', risk: 42, mmse: 25, moca: 23, date
 const isDemo = () => (localStorage.getItem('edras_token') || '').startsWith('demo_');
 
 function Score({ name, value, normal, what }) {
+  const [ref, on] = useInView();
+  const gap = normal - value;
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-4"><h3 className="text-xl font-semibold">{name}</h3><p className="display text-[2.6rem] tnum">{value}<span className="text-lg text-dim font-normal tracking-normal"> of 30</span></p></div>
+    <div ref={ref}>
+      <div className="flex items-baseline justify-between gap-4"><h3 className="text-xl font-semibold">{name}</h3><p className="display text-[2.6rem] tnum"><CountUp to={value} on={on} /><span className="text-lg text-dim font-normal tracking-normal"> of 30</span></p></div>
       <div className="relative mt-4 h-2 rounded-full bg-line">
-        <div className="h-full rounded-full spectrum bar-fill" style={{ width: `${(value / 30) * 100}%` }} />
+        <div className="h-full rounded-full spectrum score-fill" style={{ width: `${(value / 30) * 100}%`, transform: `scaleX(${on ? 1 : 0})` }} />
         <span className="absolute -top-1.5 h-5 w-0.5 bg-ink" style={{ left: `${(normal / 30) * 100}%` }} aria-hidden="true" />
       </div>
-      <p className="mt-3 text-dim">{what} {value >= normal ? `You're in the usual range, which starts at ${normal}.` : `The usual range starts at ${normal}, so you're ${normal - value} point${normal - value > 1 ? 's' : ''} below it.`}</p>
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <p className={`verdict ${on ? 'is-in' : ''}`} style={{ '--v': gap > 0 ? '#ffd15c' : '#7fe0b5' }}>{gap > 0 ? `${gap} point${gap > 1 ? 's' : ''} under usual` : 'In the usual range'}</p>
+        <p className="text-dim">Usual starts at {normal}</p>
+      </div>
+      <Reveal as="p" className="mt-4 text-xl font-semibold tracking-tight" delay={500} text={what} />
     </div>
   );
 }
@@ -38,11 +45,11 @@ export default function PatientPortal({ setActiveTab, user }) {
     const days = last ? Math.floor((Date.now() - new Date(last.date)) / 864e5) : null;
     const top = FACTORS.filter((f) => risk[f.id] === 'yes').sort((a, b) => b.paf - a.paf)[0];
     return [
-      days === null ? ['Take your first Brain Gym test', 'It takes a minute and gives you a baseline to compare with later.', 'brain-gym']
-        : days >= 7 ? ['Time for this week’s Brain Gym', `Your last test was ${days} days ago.`, 'brain-gym']
-          : ['Brain Gym is up to date', `Last score ${last.score} out of 100. Come back next week.`, 'brain-gym'],
-      top ? [`Work on ${top.name.toLowerCase()}`, top.act, 'risk-plan'] : ['Find out what you can change', 'Answer 14 short questions to get a personal plan.', 'risk-plan'],
-      ['Ask a question', 'The assistant explains scans, stages and scores in plain words.', 'ai-chatbot'],
+      days === null ? ['Play one memory round', 'Takes a minute', 'brain-gym']
+        : days >= 7 ? ['Time for this week’s Brain Gym', `Last played ${days} days ago`, 'brain-gym']
+          : ['Brain Gym is up to date', `Last score ${last.score} of 100`, 'brain-gym'],
+      top ? [`Work on ${top.name.toLowerCase()}`, 'Your biggest step', 'risk-plan'] : ['Find what you can change', '14 quick questions', 'risk-plan'],
+      ['Ask anything', 'Plain answers', 'ai-chatbot'],
     ];
   }, [gym, risk]);
 
@@ -72,7 +79,7 @@ export default function PatientPortal({ setActiveTab, user }) {
         <button onClick={() => setActiveTab('brain-gym')} className="s-btn s-btn-main">Train your memory</button>
         <button onClick={() => setActiveTab('telehealth')} className="s-btn s-btn-line">Talk to your clinician</button>
       </>}>
-        {rec ? 'Your August scan points to very mild change. Everyday life looks the same at this stage, and it is when small steps help most.' : 'This is where your results will live. Nothing has been shared with you yet, so start with a one-minute memory test.'}
+        {rec ? <>Your August scan points to <Mark>very mild change</Mark>. Everyday life looks the same at this stage, and it's when <Mark color="#7fe0b5">small steps help most</Mark>.</> : 'This is where your results will live. Nothing has been shared with you yet, so start with a one-minute memory test.'}
       </Hero>
 
       {rec ? (
@@ -80,13 +87,14 @@ export default function PatientPortal({ setActiveTab, user }) {
           <section>
             <H2>Where you are</H2>
             <div className="mt-12"><StageScale stage={rec.stage} /></div>
-            <p className="mt-8 text-dim leading-relaxed max-w-[34rem]">Estimated from an MRI on {fmtDate(rec.date)}. The brain above is shaded to match: the amber parts are the memory centre and the fluid spaces around it.</p>
+            <p className="mt-10 flex items-center gap-4 text-xl font-semibold tracking-tight"><span className="bead" aria-hidden="true" />The amber beads above are your memory centre.</p>
+            <p className="mt-3 text-dim">Estimated from your MRI on {fmtDate(rec.date)}.</p>
           </section>
           <section>
             <H2>How you remember</H2>
             <div className="mt-8 space-y-10">
-              <Score name="MMSE" value={rec.mmse} normal={24} what="A short check of memory, attention and language." />
-              <Score name="MoCA" value={rec.moca} normal={26} what="A finer test that picks up small changes earlier." />
+              <Score name="MMSE" value={rec.mmse} normal={24} what="Memory. Attention. Language." />
+              <Score name="MoCA" value={rec.moca} normal={26} what="Finer. Spots small changes sooner." />
             </div>
           </section>
           <Note className="lg:col-span-2">You're in the demo account, so this is a sample record. Real accounts only show results a clinician has shared.</Note>
@@ -100,10 +108,10 @@ export default function PatientPortal({ setActiveTab, user }) {
         <ul className="mt-10 grid md:grid-cols-3 gap-x-6 gap-y-9">
           {next.map(([t, d, to], i) => (
             <li key={t}>
-              <Block tone={['coral', 'mint', 'sky'][i]} onClick={() => setActiveTab(to)} className="min-h-[15rem]">
-                <span className="display text-[2rem]">{t}</span>
-                <span className="mt-4 text-dim leading-relaxed">{d}</span>
-                <ArrowRight className="mt-auto pt-6 w-7 h-13" aria-hidden="true" />
+              <Block tone={['coral', 'mint', 'sky'][i]} onClick={() => setActiveTab(to)} className="min-h-[19rem]">
+                <span className="block h-24">{[<CardsDemo key="c" />, <DotsDemo key="d" marked={Object.values(risk).filter(Boolean).length} />, <ChatDemo key="t" />][i]}</span>
+                <span className="display text-[2.1rem] mt-6 mb-8">{t}</span>
+                <span className="mt-auto flex items-center justify-between font-semibold">{d}<span className="go" aria-hidden="true"><ArrowRight className="w-5 h-5" /></span></span>
               </Block>
             </li>
           ))}
@@ -113,7 +121,7 @@ export default function PatientPortal({ setActiveTab, user }) {
       <Page className="py-14 grid lg:grid-cols-[1fr_1.3fr] gap-x-20 gap-y-8">
         <div>
           <H2>Your documents</H2>
-          <Reveal as="p" className="mt-5 text-dim leading-relaxed" delay={150}>Bring reports together before a visit. This is a public research demo, so please don't upload real medical records.</Reveal>
+          <Reveal as="p" className="mt-5 text-dim leading-relaxed" delay={150}>Keep everything for your next visit in one place. This is a public demo, so <Mark color="#ff9dbd">don't upload real medical records</Mark>.</Reveal>
         </div>
         <div>
           <button onClick={() => input.current?.click()} disabled={busy}

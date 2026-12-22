@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
 import { Note } from '../components/ui';
+import { Typed } from '../components/Lively';
 import Block from '../components/Block';
 import { http, isNetworkError, serverMessage } from '../lib/backend';
 
@@ -62,15 +63,16 @@ export default function Login({ onLoginSuccess, world }) {
     onLoginSuccess(DEMO[t], token);
   };
 
+  const gather = useCallback((b) => b?.set({ form: 1 }), []); // beads fly in and settle into a brain
   const isDoc = loginType === 'doctor';
   const flip = () => { setIsRegister((r) => !r); setError(''); setSuccessMsg(''); };
   return (
     <div className="story relative min-h-screen overflow-x-clip" data-page="signin">
-      <Suspense fallback={null}><BrainStage world={world} initial={{ form: 1, x: -0.48, y: 0.12, scale: 0.8, spin: 0.0022 }} className="hidden lg:block absolute inset-x-0 top-0 h-screen z-0" label="A 3D brain. Drag to turn it." /></Suspense>
+      <Suspense fallback={null}><BrainStage ref={gather} world={world} initial={{ form: 0.62, alive: 1, x: -0.48, y: 0.12, scale: 0.8, spin: 0.0022 }} className="hidden lg:block absolute inset-x-0 top-0 h-screen z-0" label="A 3D brain. Drag to turn it." /></Suspense>
       <header className="relative z-10 max-w-[90rem] mx-auto px-5 sm:px-10 h-20 flex items-center"><Link to="/" className="flex items-center gap-3" aria-label="EDRAS home"><LogoMark className="w-9 h-9" /><span className="font-semibold text-lg tracking-tight">EDRAS</span></Link></header>
       <main className="relative z-10 max-w-[90rem] mx-auto px-5 sm:px-10 pb-16 grid lg:grid-cols-2 lg:min-h-[calc(100vh-5rem)] lg:items-center">
         <div className="lg:col-start-2 max-w-[29rem] w-full lg:ml-auto">
-          <h1 className="display text-[2.9rem] sm:text-[4rem] rise">{isRegister ? 'Join EDRAS.' : 'Welcome back.'}</h1>
+          <Typed className="display text-[2.9rem] sm:text-[4rem]" text={isRegister ? 'Join EDRAS.' : 'Welcome back.'} />
           <div className="mt-7 flex gap-2" role="tablist" aria-label="Account type">{[['doctor', 'I’m a clinician'], ['patient', 'I’m a patient']].map(([t, l]) => <button key={t} type="button" role="tab" aria-selected={loginType === t} onClick={() => switchType(t)} className="s-chip !min-h-12">{l}</button>)}</div>
           <form onSubmit={submit} className="mt-7 space-y-5">
             {isRegister && <div><label htmlFor="full_name" className="label">Full name</label><input id="full_name" name="full_name" required value={form.full_name} onChange={change} className="field" autoComplete="name" /></div>}

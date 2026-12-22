@@ -3,7 +3,7 @@ import { ImagePlus, Loader2, Printer, Upload, X } from 'lucide-react';
 import { http, isNetworkError, serverMessage, markOffline } from '../lib/backend';
 import { demoAnalyze, probabilities } from '../lib/mriDemo';
 import { H2, Note, Page, ProbBars, StageScale } from '../components/ui';
-import Reveal from '../components/Reveal';
+import { Typed } from '../components/Lively';
 import { riskToAtrophy, useBrain } from '../lib/brain';
 import { STAGES, stageMeta } from '../lib/stages';
 
@@ -140,7 +140,7 @@ export default function ScanAnalysis() {
     <>
       <Page className="pt-[17rem] lg:pt-14 pb-10 grid lg:grid-cols-2 gap-x-16 gap-y-14 items-start">
         <div className="no-print min-w-0">
-          <Reveal as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[4.8rem]" text="Read a brain scan." />
+          <Typed as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[4.8rem]" text="Read a brain scan." />
           <p className="lede mt-5">Add slices from one MRI. The model reads each one, then answers for the whole scan.</p>
 
           <div onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); setSlices(e.dataTransfer.files); }}

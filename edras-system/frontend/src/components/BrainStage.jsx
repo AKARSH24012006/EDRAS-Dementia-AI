@@ -6,6 +6,7 @@ import * as THREE from 'three';
  *   form     0→1  particles gather from a cloud into a brain
  *   slice    0→1  a glowing MRI plane cuts through at sliceY; above it fades away (cut)
  *   atrophy  0→1  hippocampi shrink, ventricles swell, cortex thins (illustrative)
+ *   alive    0→1  breathing, thought ripples, leaning towards the pointer
  *   x, y, scale, spin, tilt, opacity  where and how it sits on screen
  * All values ease toward their targets, so a page only says where to go.
  */
@@ -67,7 +68,8 @@ function build() {
 let DATA = null;
 
 const VERT = `
-uniform float uTime, uPixel, uScale, uForm, uAtrophy, uSliceY, uSlice, uFocus, uFocusAmt, uLight, uDist;
+uniform float uTime, uPixel, uScale, uForm, uAtrophy, uSliceY, uSlice, uFocus, uFocusAmt, uLight, uDist, uLife, uAspect;
+uniform vec4 uWave[3]; uniform vec3 uMouse;
 uniform vec3 uC1, uC2, uC3, uHotA, uHotB, uHotC;
 attribute float size, phase, region, tz; attribute vec3 scatter;
 varying vec3 vColor; varying float vAlpha;
@@ -78,13 +80,29 @@ void main(){
   if (region > 1.5 && region < 2.5) { vec3 c = vec3(sign(p.x) * .16, .12, -.05); p = c + (p - c) * (1. + .9 * a); }
   else if (region > .5 && region < 1.5) { vec3 c = vec3(sign(p.x) * .39, -.24, -.05); p = c + (p - c) * (1. - .42 * a); }
   else if (region < .5) { p *= 1. - .05 * a * (.5 + .5 * sin(phase * 3.)); }
+  // alive: it breathes, thoughts ripple outwards, and beads swell under the pointer
+  float ring = 0.;
+  if (uLife > .001) {
+    p *= 1. + .016 * uLife * sin(uTime * 1.5);
+    for (int i = 0; i < 3; i++) {
+      float w = uWave[i].w, q = (distance(p, uWave[i].xyz) - w * 1.25) / .17;
+      ring += exp(-q * q) * smoothstep(0., .12, w) * (1. - smoothstep(1.1, 2.1, w));
+    }
+    ring = min(ring, 1.) * uLife;
+    p += normalize(p) * ring * .085;
+  }
   float f = clamp(uForm * 1.4 - fract(phase * .159) * .4, 0., 1.);
   p = mix(scatter, p, ease(f));
   vec4 mv = modelViewMatrix * vec4(p, 1.);
+  if (uLife > .001) {
+    vec4 cp = projectionMatrix * mv; vec2 md = (cp.xy / cp.w - uMouse.xy) * vec2(uAspect, 1.);
+    float near = exp(-dot(md, md) / .028) * uMouse.z * uLife;
+    mv.xyz += normalize(normalMatrix * p + vec3(0., 0., .001)) * near * .11; ring = max(ring, near * .55);
+  }
   bool hot = region > .5 && region < 2.5;
   vec3 cortex = tz < .5 ? mix(uC3, uC2, tz * 2.) : mix(uC2, uC1, (tz - .5) * 2.);
   vec3 hotc = a < .5 ? mix(uHotA, uHotB, a * 2.) : mix(uHotB, uHotC, (a - .5) * 2.);
-  vColor = hot ? hotc : cortex;
+  vColor = (hot ? hotc : cortex) * (1. + ring * 1.3) + ring * .1; // lights up in its own colour
   float tw = .8 + .2 * sin(uTime * 1.7 + phase);
   float pulse = hot ? .9 + .25 * sin(uTime * 3. + phase) : tw;
   float focus = abs(region - uFocus) < .5 ? 1. : mix(1., .14, uFocusAmt);
@@ -94,7 +112,7 @@ void main(){
   vColor = mix(vColor, vec3(1.), band * .65);
   vAlpha = focus * drop * cut * (hot ? .44 : .55) * mix(.35, 1., f) + band * .55;
   float depth = clamp((-mv.z - (uDist - 1.0)) / 2.0, 0., 1.);
-  float px = size * uScale * uPixel * (1. + band * 1.3) / -mv.z;
+  float px = size * uScale * uPixel * (1. + band * 1.3 + ring * .28) / -mv.z;
   gl_Position = projectionMatrix * mv;
   vLit = 1.;
   if (uLight > .5) {
@@ -131,7 +149,7 @@ void main(){
 }`;
 const PLANE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
-const DEFAULTS = { form: 1, slice: 0, sliceY: 0.9, atrophy: 0, x: 0, y: 0, scale: 1, spin: 0.0028, tilt: 0.12, opacity: 1, focus: -1 };
+const DEFAULTS = { form: 1, slice: 0, sliceY: 0.9, atrophy: 0, x: 0, y: 0, scale: 1, spin: 0.0028, tilt: 0.12, opacity: 1, focus: -1, alive: 0 };
 
 export function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 
@@ -176,7 +194,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     if (!reduced && initial?.form !== undefined) cur.form = initial.form;
     const U = {
       uTime: { value: 0 }, uPixel: { value: dpr }, uScale: { value: 26 }, uForm: { value: cur.form }, uAtrophy: { value: cur.atrophy },
-      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
+      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uLife: { value: cur.alive }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uWave: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 9)) }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
       uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() },
       uHotA: { value: new THREE.Color() }, uHotB: { value: new THREE.Color() }, uHotC: { value: new THREE.Color() },
     };
@@ -217,14 +235,30 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     engine.current.applyWorld = applyWorld;
     applyWorld(world);
 
+    // A thought starts at one bead and rolls through the rest.
+    let slot = 0, idle = 1.2;
+    const v3 = new THREE.Vector3();
+    const wave = (i) => { if (reduced || cur.alive < 0.05) return; U.uWave.value[slot].set(D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2], 0); slot = (slot + 1) % 3; idle = 2.8; };
+    const anyBead = () => Math.floor(Math.random() * D.size.length);
+    const onThink = () => wave(anyBead());
+    window.addEventListener('edras-think', onThink);
+    const beadAt = (nx, ny) => {
+      let best = -1, bd = 0.05;
+      for (let k = 0; k < 500; k++) { const i = anyBead(); v3.set(D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2]).applyMatrix4(brain.matrixWorld).project(camera); const d = (v3.x - nx) ** 2 + (v3.y - ny) ** 2 + v3.z * 0.002; if (d < bd) { bd = d; best = i; } }
+      return best;
+    };
+    const mouse = { x: 0, y: 0, on: 0 };
+    const ndc = (e) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2]; };
+
     let drag = false, lx = 0, ly = 0, vy = 0, vx = 0;
     const down = (e) => {
       if (!interactive || e.button) return;
       const box = el.getBoundingClientRect();
       if (e.clientY > box.bottom || e.clientX > document.documentElement.clientWidth) return;
       if (e.target.closest?.('a,button,input,select,textarea,label,summary,h1,h2,h3,p,li,dl,img,table,header,nav,footer,[role=dialog],.surface,.s-panel')) return;
+      if (cur.alive > 0.05) { const hit = beadAt(...ndc(e)); if (hit >= 0) wave(hit); }
       e.preventDefault(); drag = true; lx = e.clientX; ly = e.clientY; };
-    const move = (e) => { if (drag) { vy = (e.clientX - lx) * 0.006; vx = (e.clientY - ly) * 0.004; lx = e.clientX; ly = e.clientY; } };
+    const move = (e) => { if (e.pointerType !== 'touch') { [mouse.x, mouse.y] = ndc(e); mouse.on = 1; } if (drag) { vy = (e.clientX - lx) * 0.006; vx = (e.clientY - ly) * 0.004; lx = e.clientX; ly = e.clientY; } };
     const up = () => { drag = false; };
     window.addEventListener('pointerdown', down); window.addEventListener('pointercancel', up);
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
@@ -232,7 +266,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     let aspect = 1;
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-      renderer.setSize(w, h, false); aspect = w / h; camera.aspect = aspect;
+      renderer.setSize(w, h, false); aspect = w / h; camera.aspect = aspect; U.uAspect.value = aspect;
       camera.position.z = aspect < 1 ? 4.6 / Math.pow(aspect, 0.75) : 4.6;
       camera.updateProjectionMatrix(); U.uDist.value = camera.position.z;
       U.uScale.value = 26 * Math.min(1.3, Math.max(0.7, h / 760)) * (aspect < 1 ? 1.15 : 1);
@@ -253,7 +287,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       if (frames > 30) { slow += dt; if (frames === 90) { if (slow / 60 > 0.024 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.75); renderer.setPixelRatio(ratio); U.uPixel.value = ratio; } frames = 0; slow = 0; } }
       const T = target.current, step = dt * 60;
       const s = reduced ? 1 : k(5.5, dt), sf = reduced ? 1 : k(1.6, dt);
-      for (const key of ['atrophy', 'slice', 'sliceY', 'x', 'y', 'scale', 'tilt', 'opacity', 'spin']) cur[key] += (T[key] - cur[key]) * s;
+      for (const key of ['atrophy', 'slice', 'sliceY', 'x', 'y', 'scale', 'tilt', 'opacity', 'spin', 'alive']) cur[key] += (T[key] - cur[key]) * s;
       cur.form += (T.form - cur.form) * sf;
       if (T.focus >= 0) U.uFocus.value = T.focus;
       focusAmt += ((T.focus >= 0 ? 1 : 0) - focusAmt) * s; U.uFocusAmt.value = focusAmt;
@@ -265,8 +299,16 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
 
       if (!drag) { const e = 1 - Math.pow(0.96, step); vy += ((reduced ? 0 : cur.spin) - vy) * e; vx *= Math.pow(0.9, step); }
       brain.rotation.y += vy * (drag ? 1 : step); if (drag) vy *= 0.6; brain.rotation.x = THREE.MathUtils.clamp(brain.rotation.x + vx + (cur.tilt - brain.rotation.x) * 0.02, -0.7, 0.9);
+      const live = reduced ? 0 : cur.alive; U.uLife.value = live;
+      if (live > 0.01) {
+        U.uWave.value.forEach((w) => { w.w += dt; });
+        idle -= dt; if (idle < 0) wave(anyBead());
+        const m = U.uMouse.value, e = k(7, dt); m.x += (mouse.x - m.x) * e; m.y += (mouse.y - m.y) * e; m.z += (mouse.on - m.z) * e;
+      }
+      const lean = k(2.5, dt), my = Math.max(-1, Math.min(1, mouse.y));
+      holder.rotation.y += (mouse.x * 0.3 * live - holder.rotation.y) * lean; holder.rotation.x += (-my * 0.2 * live - holder.rotation.x) * lean;
       const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * aspect;
-      holder.position.set(cur.x * halfW, cur.y, 0); holder.scale.setScalar(cur.scale * (aspect >= 1 ? Math.min(1, Math.max(0.62, aspect / 1.7)) : 1));
+      holder.position.set(cur.x * halfW, cur.y + Math.sin(U.uTime.value * 0.9) * 0.022 * live, 0); holder.scale.setScalar(cur.scale * (aspect >= 1 ? Math.min(1, Math.max(0.62, aspect / 1.7)) : 1));
 
       if (!reduced && smat.opacity > 0.01) {
         for (let i = 0; i < NS; i++) {
@@ -285,7 +327,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
 
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', vis);
-      window.removeEventListener('pointerdown', down); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      window.removeEventListener('edras-think', onThink); window.removeEventListener('pointerdown', down); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
       [geo, lgeo, sgeo, plane.geometry].forEach((g) => g.dispose()); [mat, lmat, smat, plane.material].forEach((m) => m.dispose());
       renderer.dispose(); renderer.domElement.remove();
     };

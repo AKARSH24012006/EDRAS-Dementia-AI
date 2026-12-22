@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
 import { H2, Note, Page } from '../components/ui';
-import Reveal from '../components/Reveal';
+import { Typed } from '../components/Lively';
 import { useBrain } from '../lib/brain';
 import { useLocalState } from '../lib/hooks';
 
@@ -50,7 +50,7 @@ export default function TelehealthRoom({ user }) {
   return (
     <Page className="pt-10 lg:pt-16">
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <div><Reveal key={stage} as="h1" className="display text-[2.9rem] sm:text-[4.2rem]" text={title} />
+        <div><Typed key={stage} as="h1" className="display text-[2.9rem] sm:text-[4.2rem]" text={title} />
           <p className="lede mt-4">{stage === 'lobby' ? 'Check your camera and microphone first. Nothing turns on until you say so.' : stage === 'room' ? `Waiting for ${peer} to join.` : `You were in the room for ${clock(secs)}.`}</p></div>
         {stage === 'room' && <p className="display text-[2.6rem] tnum" aria-label="Time in room">{clock(secs)}</p>}
       </div>

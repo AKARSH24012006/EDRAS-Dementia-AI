@@ -210,7 +210,7 @@ export default function BrainGym() {
   const test = TESTS.find((t) => t.id === active);
   const lit = test || TESTS.find((t) => t.id === hover);
   // While a test runs, the brain steps back so nothing competes with it.
-  useBrain(active && !done ? { opacity: 0 } : { focus: lit ? lit.focus : -1, spin: lit ? 0.004 : 0.002 }, active && !done ? { opacity: 0 } : {});
+  useBrain(active && !done ? { opacity: 0 } : { alive: 0, focus: lit ? lit.focus : -1, spin: lit ? 0.004 : 0.002 }, active && !done ? { opacity: 0 } : { alive: 0 });
 
   const start = (id) => { setActive(id); setDone(null); setRunKey((k) => k + 1); window.scrollTo({ top: 0 }); requestAnimationFrame(() => top.current?.focus({ preventScroll: true })); };
   const leave = () => { setActive(null); setDone(null); };
@@ -243,7 +243,7 @@ export default function BrainGym() {
 
   return (
     <>
-      <Hero title="Four minutes for your mind." actions={<button className="s-btn s-btn-main" onClick={() => start(TESTS.find((t) => !latest[t.id])?.id || 'recall')}>{composite === null ? 'Start with word recall' : 'Take the next test'}</button>}>
+      <Hero calm title="Four minutes for your mind." actions={<button className="s-btn s-btn-main" onClick={() => start(TESTS.find((t) => !latest[t.id])?.id || 'recall')}>{composite === null ? 'Start with word recall' : 'Take the next test'}</button>}>
         Four short tests, modelled on the ones clinics use. Take them each week. How your score moves matters more than any single result.
       </Hero>
 
@@ -264,7 +264,7 @@ export default function BrainGym() {
 
       <Page className="py-14 grid lg:grid-cols-[1fr_1.6fr] gap-x-20 gap-y-10">
         <div>
-          <H2>Your trend</H2>
+          <H2 calm>Your trend</H2>
           {composite !== null ? <><p className="display text-[7rem] tnum mt-6"><span className="spectrum-text">{composite}</span></p><p className="text-dim mt-1">Average of your latest {scored.length === 1 ? 'test' : `${scored.length} tests`}, out of 100.</p></>
             : <p className="lede mt-5">Finish a test and your score appears here. After two different days you'll see a line.</p>}
           {history.length > 0 && <button className="s-btn s-btn-text s-btn-sm mt-4 !px-0" onClick={() => window.confirm('Clear all Brain Gym results from this browser?') && setHistory([])}>Clear results</button>}

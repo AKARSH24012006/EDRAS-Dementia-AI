@@ -3,8 +3,8 @@ import { createContext, useContext, useEffect } from 'react';
 
 export const BrainContext = createContext(() => {});
 
-const WIDE = { x: 0.5, y: 0.27, scale: 0.7, slice: 0, sliceY: 0.8, atrophy: 0, opacity: 1, spin: 0.0022, focus: -1 };
-const PHONE = { x: 0, y: 1.2, scale: 0.54, slice: 0, sliceY: 0.8, atrophy: 0, opacity: 1, spin: 0.0022, focus: -1 };
+const WIDE = { x: 0.5, y: 0.27, scale: 0.7, slice: 0, sliceY: 0.8, atrophy: 0, opacity: 1, spin: 0.0022, focus: -1, alive: 1 };
+const PHONE = { x: 0, y: 1.2, scale: 0.54, slice: 0, sliceY: 0.8, atrophy: 0, opacity: 1, spin: 0.0022, focus: -1, alive: 1 };
 
 export const riskToAtrophy = (risk) => Math.min(1, Math.max(0, ((Number(risk) || 0) - 5) / 87));
 

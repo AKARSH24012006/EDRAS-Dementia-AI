@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { Note, Page } from '../components/ui';
 import Block from '../components/Block';
-import Reveal from '../components/Reveal';
+import { Typed } from '../components/Lively';
 import { useBrain } from '../lib/brain';
 
 const PLANS = [
@@ -28,7 +28,7 @@ export default function SubscriptionPlans() {
   const choose = (n) => { setPlan(n); try { localStorage.setItem('edras_plan', n); } catch { /* private mode */ } setNote(`You're on ${n}. No payment was taken.`); };
   return (
     <Page className="pt-10 lg:pt-16">
-      <Reveal as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem] max-w-[12ch]" text="Pick how closely you watch." />
+      <Typed as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem] max-w-[12ch]" text="Pick how closely you watch." />
       <p className="lede mt-6">Example pricing for a research prototype. Switching plans is free and nothing is charged.</p>
       {note && <Note tone="ok" className="mt-8 max-w-xl">{note}</Note>}
 

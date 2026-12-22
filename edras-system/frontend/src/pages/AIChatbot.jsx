@@ -4,6 +4,7 @@ import { http, isNetworkError, markOffline, serverMessage } from '../lib/backend
 import { localReply } from '../lib/knowledge';
 import { Page } from '../components/ui';
 import Reveal from '../components/Reveal';
+import { Typed } from '../components/Lively';
 import { useBrain } from '../lib/brain';
 
 const ASK = ['What are early signs of cognitive decline?', 'How does EDRAS read an MRI?', 'How do MMSE and MoCA scores work?', 'What habits protect the brain?'];
@@ -53,7 +54,7 @@ export default function AIChatbot() {
     <Page className="flex flex-col min-h-[calc(100svh-5rem-8rem)] lg:min-h-[calc(100svh-11rem)]">
       {empty ? (
         <div className="flex-1 pt-[17rem] lg:pt-[12vh] max-w-[41rem]">
-          <Reveal as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem]" text="What would you like to know?" />
+          <Typed as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem]" text="What would you like to know?" />
           <Reveal as="p" className="lede mt-6" delay={250}>Ask about scans, stages, scores or habits. You'll get plain answers, not a diagnosis.</Reveal>
           <ul className="mt-9 rows">{ASK.map((q) => <li key={q}><button onClick={() => send(q)} className="w-full text-left py-4 text-lg text-dim hover:text-ink hover:pl-2 transition-all">{q}</button></li>)}</ul>
         </div>

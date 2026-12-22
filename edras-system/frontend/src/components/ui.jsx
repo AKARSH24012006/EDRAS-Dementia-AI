@@ -4,15 +4,18 @@ import { X } from 'lucide-react';
 import { STAGES, stageMeta } from '../lib/stages';
 import { WORLDS } from '../lib/worlds';
 import Reveal from './Reveal';
+import { Pop, Typed, useInView } from './Lively';
 
 export const Page = ({ children, className = '' }) => <div className={`max-w-[90rem] mx-auto px-5 sm:px-10 ${className}`}>{children}</div>;
 
+const H1 = 'display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem]';
+
 // Page opening: headline on the left, the living brain on the right (above, on phones).
-export function Hero({ title, children, actions, brain = true, className = '' }) {
+export function Hero({ title, children, actions, brain = true, calm = false, className = '' }) {
   return (
     <Page className={`${brain ? 'pt-[17rem] lg:pt-[13vh] lg:min-h-[34rem]' : 'pt-10 lg:pt-16'} pb-14 ${className}`}>
       <div className="max-w-[41rem]">
-        <Reveal as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem]" text={title} />
+        {calm ? <Reveal as="h1" className={H1} text={title} /> : <Typed className={H1} text={title} />}
         {children && <Reveal className="lede mt-6" delay={220}>{children}</Reveal>}
         {actions && <Reveal className="mt-8 flex flex-wrap gap-3 no-print" delay={360}>{actions}</Reveal>}
       </div>
@@ -20,7 +23,10 @@ export function Hero({ title, children, actions, brain = true, className = '' })
   );
 }
 
-export const H2 = ({ children, className = '' }) => <Reveal as="h2" className={`display text-[1.9rem] sm:text-[2.5rem] ${className}`} text={children} />;
+export function H2({ children, calm = false, className = '' }) {
+  const c = `display text-[1.9rem] sm:text-[2.5rem] ${className}`;
+  return calm ? <Reveal as="h2" className={c} text={children} /> : <Pop className={c} text={children} />;
+}
 
 export function StageName({ stage, className = '' }) {
   const m = stageMeta(stage);
@@ -30,10 +36,11 @@ export function StageName({ stage, className = '' }) {
 // Where a result sits on the road from healthy to moderate.
 export function StageScale({ stage }) {
   const at = stageMeta(stage).i;
+  const [ref, on] = useInView();
   return (
-    <div role="img" aria-label={`${stageMeta(stage).short}, step ${at + 1} of 4 from healthy to moderate`}>
+    <div ref={ref} role="img" aria-label={`${stageMeta(stage).short}, step ${at + 1} of 4 from healthy to moderate`}>
       <div className="relative h-2 rounded-full" style={{ background: 'linear-gradient(90deg, var(--st0), var(--st1) 36%, var(--st2) 68%, var(--st3))' }}>
-        <span className="absolute top-1/2 w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left] duration-700" style={{ left: `${12.5 + at * 25}%`, background: 'var(--w-ink)', boxShadow: '0 0 0 7px color-mix(in srgb, var(--w-ink) 20%, transparent)' }} />
+        <span className="absolute top-1/2 w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full scale-dot" style={{ left: `${on ? 12.5 + at * 25 : 2}%`, background: 'var(--w-ink)', boxShadow: '0 0 0 7px color-mix(in srgb, var(--w-ink) 20%, transparent)' }} />
       </div>
       <div className="mt-5 grid grid-cols-4 text-center text-sm text-dim">{STAGES.map((s, i) => <span key={s} className={i === at ? 'text-ink font-semibold' : ''}>{stageMeta(s).short}</span>)}</div>
     </div>
