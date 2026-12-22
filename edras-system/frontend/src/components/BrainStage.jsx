@@ -8,12 +8,14 @@ import * as THREE from 'three';
  *   atrophy  0→1  hippocampi shrink, ventricles swell, cortex thins (illustrative)
  *   alive    0→1  breathing, thought ripples, leaning towards the pointer
  *   play     0→1  a squishy toy instead of a spinning globe: sways, hops, and its named parts slide out in turn
+ *   morph    0→1  shape-shifter: the beads rebuild themselves as an ear, a heart, a book, then a brain again
  *   x, y, scale, spin, tilt, opacity  where and how it sits on screen
  * All values ease toward their targets, so a page only says where to go.
  */
 
 import { WORLDS } from '../lib/worlds';
 import { PARTS } from '../lib/brainParts';
+import { SHAPES, shapeBeads } from '../lib/beadShapes';
 export { WORLDS };
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -72,9 +74,9 @@ let DATA = null;
 
 const VERT = `
 uniform float uTime, uPixel, uScale, uForm, uAtrophy, uSliceY, uSlice, uFocus, uFocusAmt, uLight, uDist, uLife, uAspect;
-uniform vec4 uWave[3]; uniform vec3 uMouse; uniform float uPart[8]; uniform vec3 uDir[8]; uniform float uPlay, uTwist;
+uniform vec4 uWave[3]; uniform vec3 uMouse; uniform float uPart[8]; uniform vec3 uDir[8]; uniform float uPlay, uTwist, uMorph;
 uniform vec3 uC1, uC2, uC3, uHotA, uHotB, uHotC;
-attribute float size, phase, region, tz, part; attribute vec3 scatter;
+attribute float size, phase, region, tz, part; attribute vec3 scatter; attribute vec4 shape;
 varying vec3 vColor; varying float vAlpha;
 varying float vLit;
 float ease(float t){ return t < .5 ? 4.*t*t*t : 1. - pow(-2.*t + 2., 3.) / 2.; }
@@ -102,6 +104,12 @@ void main(){
     float tw = uTwist * uPlay * (p.y + .3), cs = cos(tw), sn = sin(tw); p.xz = mat2(cs, -sn, sn, cs) * p.xz;
     ring = max(ring, clamp(lift - .2, 0., 1.) * .42);
   }
+  // morph: every bead leaves at its own moment, swings outwards and lands in the new shape
+  float mo = 0.;
+  if (uMorph > .001) {
+    mo = ease(clamp(uMorph * 1.7 - fract(phase * 1.31) * .7, 0., 1.));
+    p = mix(p, shape.xyz, mo) + normalize(scatter) * sin(mo * 3.14159) * .42;
+  }
   float f = clamp(uForm * 1.4 - fract(phase * .159) * .4, 0., 1.);
   p = mix(scatter, p, ease(f));
   vec4 mv = modelViewMatrix * vec4(p, 1.);
@@ -113,7 +121,9 @@ void main(){
   bool hot = region > .5 && region < 2.5;
   vec3 cortex = tz < .5 ? mix(uC3, uC2, tz * 2.) : mix(uC2, uC1, (tz - .5) * 2.);
   vec3 hotc = a < .5 ? mix(uHotA, uHotB, a * 2.) : mix(uHotB, uHotC, (a - .5) * 2.);
-  vColor = (hot ? hotc : cortex) * (1. + ring * 1.3) + ring * .1; // lights up in its own colour
+  float gx = clamp(.5 - (shape.x * .4085 - shape.z * .9128) * .5, 0., 1.); // left to right on screen, same ramp as the brain
+  vec3 ramp = gx < .5 ? mix(uC3, uC2, gx * 2.) : mix(uC2, uC1, (gx - .5) * 2.);
+  vColor = mix(hot ? hotc : cortex, ramp, mo) * (1. + ring * 1.3) + ring * .1; // lights up in its own colour
   float tw = .8 + .2 * sin(uTime * 1.7 + phase);
   float pulse = hot ? .9 + .25 * sin(uTime * 3. + phase) : tw;
   float focus = abs(region - uFocus) < .5 ? 1. : mix(1., .14, uFocusAmt);
@@ -123,7 +133,7 @@ void main(){
   vColor = mix(vColor, vec3(1.), band * .65);
   vAlpha = focus * drop * cut * (hot ? .44 : .55) * mix(.35, 1., f) + band * .55;
   float depth = clamp((-mv.z - (uDist - 1.0)) / 2.0, 0., 1.);
-  float px = size * uScale * uPixel * (1. + band * 1.3 + ring * .28) / -mv.z;
+  float px = mix(size, .92, mo) * uScale * uPixel * (1. + band * 1.3 + ring * .28 * (1. - mo * .6)) / -mv.z;
   gl_Position = projectionMatrix * mv;
   vLit = 1.;
   if (uLight > .5) {
@@ -131,9 +141,10 @@ void main(){
     vec3 c = region < .5 ? vec3(sign(position.x) * .47, .04, 0.) : region > 2.5 ? vec3(0., -.55, -.7) : position - vec3(0., .1, 0.);
     vec3 n = normalize(normalMatrix * (position - c));
     vLit = mix(.62, 1.12, clamp(dot(n, normalize(vec3(-.45, .75, .55))) * .5 + .5, 0., 1.)) * mix(1.04, .8, depth);
-    gl_PointSize = px * (hot ? 2.1 * (.94 + .06 * pulse) : 2.35) * sqrt(focus * drop * cut) * mix(.35, 1., f);
+    vLit = mix(vLit, .98, mo * .8);
+    gl_PointSize = px * mix(1., shape.w, mo * mo) * (hot ? 2.1 * (.94 + .06 * pulse) : 2.35) * sqrt(focus * drop * cut) * mix(.35, 1., f);
     vAlpha = 1.;
-    if (hot) gl_Position.z -= .16 * gl_Position.w * (1. - depth * .2) * .1; // memory centre shows through the cortex
+    if (hot && mo < .5) gl_Position.z -= .16 * gl_Position.w * (1. - depth * .2) * .1; // memory centre shows through the cortex
   } else gl_PointSize = px * pulse;
 }`;
 const FRAG = `
@@ -160,7 +171,7 @@ void main(){
 }`;
 const PLANE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
-const DEFAULTS = { form: 1, slice: 0, sliceY: 0.9, atrophy: 0, x: 0, y: 0, scale: 1, spin: 0.0028, tilt: 0.12, opacity: 1, focus: -1, alive: 0, play: 0 };
+const DEFAULTS = { form: 1, slice: 0, sliceY: 0.9, atrophy: 0, x: 0, y: 0, scale: 1, spin: 0.0028, tilt: 0.12, opacity: 1, focus: -1, alive: 0, play: 0, morph: 0 };
 
 export function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 
@@ -168,7 +179,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
   const wrap = useRef(null);
   const target = useRef({ ...DEFAULTS, ...initial });
   const engine = useRef({});
-  const layer = useRef(null);
+  const layer = useRef(null), label2 = useRef(null);
   const [ok] = useState(webglOK);
 
   useImperativeHandle(ref, () => ({
@@ -201,13 +212,14 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     geo.setAttribute('size', new THREE.Float32BufferAttribute(D.size, 1));
     geo.setAttribute('phase', new THREE.Float32BufferAttribute(D.phase, 1));
     geo.setAttribute('part', new THREE.Float32BufferAttribute(D.part, 1));
+    const shapeAttr = new THREE.BufferAttribute(new Float32Array(D.size.length * 4), 4); geo.setAttribute('shape', shapeAttr);
     geo.setAttribute('region', new THREE.Float32BufferAttribute(D.region, 1));
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6);
     const cur = { ...DEFAULTS, ...target.current };
     if (!reduced && initial?.form !== undefined) cur.form = initial.form;
     const U = {
       uTime: { value: 0 }, uPixel: { value: dpr }, uScale: { value: 26 }, uForm: { value: cur.form }, uAtrophy: { value: cur.atrophy },
-      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uLife: { value: cur.alive }, uPlay: { value: 0 }, uTwist: { value: 0 }, uPart: { value: PARTS.map(() => 0) }, uDir: { value: PARTS.map((q) => new THREE.Vector3(...q.dir)) }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uWave: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 9)) }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
+      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uLife: { value: cur.alive }, uPlay: { value: 0 }, uTwist: { value: 0 }, uMorph: { value: 0 }, uPart: { value: PARTS.map(() => 0) }, uDir: { value: PARTS.map((q) => new THREE.Vector3(...q.dir)) }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uWave: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 9)) }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
       uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() },
       uHotA: { value: new THREE.Color() }, uHotB: { value: new THREE.Color() }, uHotC: { value: new THREE.Color() },
     };
@@ -265,6 +277,15 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     const pop = PARTS.map(() => ({ x: 0, v: 0 })), squash = { x: 0, v: 0 }, twist = { x: 0, v: 0 }, hop = { x: 0, v: 0 };
     let active = -1, turn = 0, nextTurn = 1.6, hoverAt = 0, hover = -1, burst = 0, travel = 0, seen = [];
     const wake = (i) => { if (i === active) return; active = i; squash.v -= 0.9; hop.v += 0.55; };
+    // Shape-shifter state: t runs 0 (brain) → 1 (shape); hold counts down between changes.
+    const shift = { t: 0, to: 0, hold: 2.4, i: -1 }, cache = {};
+    const nextShape = () => {
+      shift.i = (shift.i + 1) % SHAPES.length; const { id, name } = SHAPES[shift.i];
+      shapeAttr.array.set(cache[id] || (cache[id] = shapeBeads(id, D.pos, HOME))); shapeAttr.needsUpdate = true;
+      if (label2.current) label2.current.textContent = name;
+      shift.to = 1; shift.hold = 3; squash.v -= 1.4;
+    };
+    const toBrain = () => { shift.to = 0; shift.hold = 2.2; squash.v -= 1; };
     const mouse = { x: 0, y: 0, on: 0, ui: false };
     const ndc = (e) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2]; };
 
@@ -277,7 +298,8 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       if (cur.alive > 0.05) { const hit = beadAt(...ndc(e)); if (hit >= 0) wave(hit); }
       travel = 0; e.preventDefault(); drag = true; lx = e.clientX; ly = e.clientY; };
     const move = (e) => { if (e.pointerType !== 'touch') { [mouse.x, mouse.y] = ndc(e); mouse.on = 1; mouse.ui = !!e.target.closest?.('a,button,input,textarea,[role=dialog]'); } if (drag) { travel += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly); vy = (e.clientX - lx) * 0.006; vx = (e.clientY - ly) * 0.004; lx = e.clientX; ly = e.clientY; } };
-    const up = () => { if (drag && travel < 5 && cur.play > 0.5 && !reduced) { burst = 1.5; squash.v -= 3; hop.v += 1.6; } drag = false; };
+    const up = () => { if (drag && travel < 5 && cur.morph > 0.5 && !reduced && (shift.t === 0 || shift.t === 1)) { if (shift.to) toBrain(); else nextShape(); }
+      if (drag && travel < 5 && cur.play > 0.5 && !reduced) { burst = 1.5; squash.v -= 3; hop.v += 1.6; } drag = false; };
     window.addEventListener('pointerdown', down); window.addEventListener('pointercancel', up);
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
 
@@ -333,7 +355,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       if (frames > 30) { slow += dt; if (frames === 90) { if (slow / 60 > 0.024 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.75); renderer.setPixelRatio(ratio); U.uPixel.value = ratio; } frames = 0; slow = 0; } }
       dt0 = dt; const T = target.current, step = dt * 60;
       const s = reduced ? 1 : k(5.5, dt), sf = reduced ? 1 : k(1.6, dt);
-      for (const key of ['atrophy', 'slice', 'sliceY', 'x', 'y', 'scale', 'tilt', 'opacity', 'spin', 'alive', 'play']) cur[key] += (T[key] - cur[key]) * s;
+      for (const key of ['atrophy', 'slice', 'sliceY', 'x', 'y', 'scale', 'tilt', 'opacity', 'spin', 'alive', 'play', 'morph']) cur[key] += (T[key] - cur[key]) * s;
       cur.form += (T.form - cur.form) * sf;
       if (T.focus >= 0) U.uFocus.value = T.focus;
       focusAmt += ((T.focus >= 0 ? 1 : 0) - focusAmt) * s; U.uFocusAmt.value = focusAmt;
@@ -343,16 +365,30 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       const linkA = Math.pow(Math.max(0, cur.form - 0.6) / 0.4, 2) * cur.opacity * (1 - cur.slice * 0.7);
       lmat.opacity = linkA * (U.uLight.value ? 0.3 : 0.22); smat.opacity = linkA * 0.95;
 
-      const play = cur.play; U.uPlay.value = play;
+      const play = Math.max(cur.play, cur.morph); U.uPlay.value = play;
+      if (cur.morph > 0.01 || shift.t > 0) {
+        if (!reduced && cur.form > 0.9) {
+          if (T.morph < 0.5) shift.to = 0;
+          else if (shift.t === shift.to) { shift.hold -= dt; if (shift.hold < 0) { if (shift.to) toBrain(); else nextShape(); } }
+          shift.t = shift.to ? Math.min(1, shift.t + dt / 1.7) : Math.max(0, shift.t - dt / 1.7);
+        }
+        U.uMorph.value = shift.t;
+        const L2 = label2.current;
+        if (L2) {
+          const W = el.clientWidth, H = el.clientHeight, u = H / 2 / Math.tan((camera.fov * Math.PI) / 360) / camera.position.z * holder.scale.x, a = Math.max(0, (shift.t - 0.7) / 0.3) * cur.morph;
+          L2.style.opacity = a; L2.style.visibility = a > 0.01 ? 'visible' : 'hidden';
+          L2.style.transform = `translate(${(W / 2 + cur.x * W / 2 - L2.offsetWidth / 2).toFixed(1)}px, ${(H / 2 - cur.y / holder.scale.x * u + (W < 1024 ? -u * 1.16 - 12 : u * 1.16)).toFixed(1)}px) scale(${(0.7 + 0.3 * a).toFixed(3)})`;
+        }
+      }
       if (play > 0.01) {
         for (let left = dt; left > 0; left -= 0.016) { // small fixed steps keep the springs stable
           const h = Math.min(left, 0.016);
-          pop.forEach((o, i) => spring(o, reduced ? 0.1 : burst > 0 ? 1.15 : i === active ? 1 : 0.1, 70, 7.5, h));
+          pop.forEach((o, i) => spring(o, cur.morph > 0.5 ? 0 : reduced ? 0.1 : burst > 0 ? 1.15 : i === active ? 1 : 0.1, 70, 7.5, h));
           spring(squash, 0, 120, 7, h); spring(hop, 0, 60, 6, h); spring(twist, THREE.MathUtils.clamp(-vy * 9, -0.8, 0.8), 60, 5, h);
         }
         pop.forEach((o, i) => { U.uPart.value[i] = o.x; });
         burst -= dt; U.uTwist.value = twist.x;
-        if (!reduced && cur.form > 0.9) {
+        if (!reduced && cur.form > 0.9 && cur.play > 0.5) {
           hoverAt -= dt;
           if (hoverAt < 0) { hoverAt = 0.14; const i = mouse.on && !mouse.ui && !drag ? beadAt(mouse.x, mouse.y) : -1; hover = i >= 0 ? D.part[i] : -1; }
           if (hover >= 0) { wake(hover); nextTurn = 2.2; } else { nextTurn -= dt; if (nextTurn < 0) { nextTurn = 3.4; turn = (turn + 1) % PARTS.length; wake([6, 0, 3, 1, 4, 2, 5, 7][turn]); } }
@@ -377,7 +413,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * aspect;
       holder.position.set(cur.x * halfW, cur.y + Math.sin(U.uTime.value * 0.9) * 0.022 * live + hop.x * 0.5 * play, 0); holder.scale.setScalar(cur.scale * (aspect >= 1 ? Math.min(1, Math.max(0.62, aspect / 1.7)) : 1));
 
-      if (layer.current) place(play * Math.max(0, (cur.form - 0.85) / 0.15) * cur.opacity);
+      if (layer.current) place(cur.play * Math.max(0, (cur.form - 0.85) / 0.15) * cur.opacity);
       if (!reduced && smat.opacity > 0.01) {
         for (let i = 0; i < NS; i++) {
           const g = sig[i]; g.t += dt * g.v; if (g.t > 1) { g.t = 0; g.l = Math.floor(Math.random() * (D.links.length / 2)); }
@@ -411,6 +447,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
           <div>{PARTS.map((q) => <p key={q.name} className="brain-tag"><b>{q.name}</b><span>{q.does}</span></p>)}</div>
         </div>
       )}
+      {ok && parts && <p ref={label2} className="shape-tag" aria-hidden="true" />}
       {!ok && <div className="absolute inset-0 grid place-items-center text-sm opacity-70 px-6 text-center">The 3D brain needs WebGL, which is turned off in this browser.</div>}
     </div>
   );

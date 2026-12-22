@@ -21,7 +21,7 @@ export default function RiskPlan() {
   const [gone, setGone] = useState(null); // the card that is flying off
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  useBrain({ spin: 0.0018 });
+  useBrain({ morph: 1, x: 0.5, y: 0.24, scale: 0.68 }, { morph: 1 });
 
   const f = FACTORS[at];
   const flagged = useMemo(() => FACTORS.filter((x) => answers[x.id] === 'yes').sort((a, b) => b.paf - a.paf), [answers]);
