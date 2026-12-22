@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Upload, X, AlertTriangle, Info, Printer, TrendingUp, TrendingDown, Minus, RotateCcw, Loader2, ImagePlus, Cpu, ScanLine, Wand2, UserRound, Brain, CheckCircle2, History, ClipboardList, Stethoscope, Layers, Crop } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ImagePlus, Loader2, Printer, Upload, X } from 'lucide-react';
 import { http, isNetworkError, serverMessage, markOffline } from '../lib/backend';
 import { demoAnalyze, probabilities } from '../lib/mriDemo';
-import { PageHeader, ProbBars, Notice, Ring } from '../components/ui';
+import { H2, Note, Page, ProbBars, StageScale } from '../components/ui';
+import Reveal from '../components/Reveal';
+import { riskToAtrophy, useBrain } from '../lib/brain';
 import { STAGES, stageMeta } from '../lib/stages';
-
-const NeuroBrain = lazy(() => import('../components/NeuroBrain'));
 
 const SAMPLE_SETS = {
   'Non Demented': ['non_demented-0244-113', 'non_demented-0284-139', 'non_demented-0326-123'],
@@ -15,7 +15,7 @@ const SAMPLE_SETS = {
 };
 const MAX_SLICES = 8;
 
-export default function ScanAnalysis({ theme }) {
+export default function ScanAnalysis() {
   const [files, setFiles] = useState([]); // [{ file, url }]
   const [active, setActive] = useState(0);
   const [sampleOf, setSampleOf] = useState(null);
@@ -87,7 +87,7 @@ export default function ScanAnalysis({ theme }) {
       setInputWarning(data.input_warning || null);
       setInfo({ slices: data.slices_used || 1, inputs: data.inputs_used || 'image' });
       setAnalyzing(false);
-      requestAnimationFrame(() => { if (window.innerWidth < 1024) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); reportRef.current?.focus({ preventScroll: true }); });
+      requestAnimationFrame(() => { if (window.innerWidth < 1024) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); reportRef.current?.focus({ preventScroll: true }); });
     };
 
     let prev = null;
@@ -121,220 +121,112 @@ export default function ScanAnalysis({ theme }) {
   const cognitiveFlag = (mmseScore !== '' && Number(mmseScore) < 24) || (mocaScore !== '' && Number(mocaScore) < 26);
   const imagingFlag = result ? stageMeta(result.predicted_stage).i >= 1 : false;
   const delta = result && previous ? result.dementia_risk_score - previous.dementia_risk_score : null;
-  const conf = result ? Number(result.confidence_interval) : 0;
+  const conf = !result ? 0 : source === 'demo' && probs ? probs[result.predicted_stage] * 100 : Number(result.confidence_interval);
   const when = result ? new Date(result.scan_date || Date.now()) : null;
 
+
+  // While the model reads, the plane sweeps through the brain; the result then reshapes it.
+  const [cut, setCut] = useState(0.8);
+  useEffect(() => {
+    if (!analyzing) return undefined;
+    let down = true; setCut(-0.4);
+    const t = setInterval(() => { down = !down; setCut(down ? -0.4 : 0.75); }, 900);
+    return () => clearInterval(t);
+  }, [analyzing]);
+  useBrain({ slice: analyzing ? 1 : 0, sliceY: analyzing ? cut : 0.8, atrophy: result ? riskToAtrophy(result.dementia_risk_score) : 0, y: result ? 0.42 : 0.12, scale: result ? 0.58 : 0.78, spin: analyzing ? 0.001 : 0.002 }, { y: 1.2, scale: 0.54 });
+
+  const many = (n) => `${n} slice${n === 1 ? '' : 's'}`;
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="no-print">
-        <PageHeader badge="AI MRI analysis" badgeIcon={Cpu} title="Analyse a brain MRI" subtitle="Add axial T1 slices from one scan. The model scores each slice and averages them into one estimate." />
-      </div>
+    <>
+      <Page className="pt-[17rem] lg:pt-14 pb-10 grid lg:grid-cols-2 gap-x-16 gap-y-14 items-start">
+        <div className="no-print min-w-0">
+          <Reveal as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[4.8rem]" text="Read a brain scan." />
+          <p className="lede mt-5">Add slices from one MRI. The model reads each one, then answers for the whole scan.</p>
 
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-6 items-start">
-        {/* ---------- input ---------- */}
-        <div className="space-y-5 no-print min-w-0">
-          <section className="glass p-4 sm:p-5" aria-labelledby="slices-h">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-3"><span className="icon-tile !w-9 !h-9 !rounded-xl"><ScanLine className="w-4 h-4" /></span><h2 id="slices-h" className="font-semibold text-ink">MRI slices</h2></div>
-              {files.length > 0 && <button onClick={reset} className="text-sm text-muted hover:text-ink inline-flex items-center gap-1.5 min-h-9 cursor-pointer"><RotateCcw className="w-3.5 h-3.5" />Clear</button>}
-            </div>
-
-            <div
-              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => { e.preventDefault(); setDragging(false); setSlices(e.dataTransfer.files); }}
-              className={`holo holo-grid transition-shadow ${dragging ? 'ring-2 ring-cyan-400 ring-offset-2 ring-offset-transparent' : ''}`}
-            >
-              {files.length ? (
-                <div className="relative aspect-[2/1] grid place-items-center">
-                  <img src={files[active]?.url} alt={`MRI slice ${active + 1} of ${files.length}`} className="w-full h-full object-contain p-3" />
-                  {analyzing && <div className="sweep" aria-hidden="true" />}
-                  <span className="absolute left-3 top-2.5 chip chip-dark !py-0.5 tnum">Slice {active + 1} / {files.length}</span>
-                  {sampleOf && <span className="absolute right-3 top-2.5 chip chip-dark !py-0.5">Sample · {stageMeta(sampleOf).short}</span>}
-                </div>
-              ) : (
-                <button onClick={() => inputRef.current?.click()} className="w-full min-h-[14rem] sm:min-h-0 sm:aspect-[2/1] flex flex-col items-center justify-center gap-3 text-center px-6 cursor-pointer group">
-                  <span className="icon-tile !w-14 !h-14 !rounded-2xl group-hover:scale-105 transition-transform"><Upload className="w-6 h-6" aria-hidden="true" /></span>
-                  <span className="font-semibold text-white text-lg">Drop MRI slices here</span>
-                  <span className="text-sm text-white/65 max-w-xs">or click to choose files. JPG or PNG, up to {MAX_SLICES} slices of the same scan. Three to five work best.</span>
-                </button>
-              )}
-              <input ref={inputRef} type="file" accept="image/png,image/jpeg" multiple className="sr-only" tabIndex={-1} aria-label="Choose MRI slice images" onChange={(e) => { setSlices(e.target.files); e.target.value = ''; }} />
-            </div>
-
-            {files.length > 0 && (
-              <ul className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Slices">
-                {files.map((f, i) => (
-                  <li key={f.url} className="relative shrink-0 pt-1.5 pr-1.5">
-                    <button onClick={() => setActive(i)} aria-label={`Show slice ${i + 1}`} aria-pressed={i === active}
-                      className={`block w-24 rounded-xl overflow-hidden border-2 cursor-pointer transition-colors ${i === active ? 'border-blue-500 shadow-[0_8px_18px_-10px_rgba(37,99,235,.9)]' : 'border-transparent hover:border-blue-400/50'}`}>
-                      <img src={f.url} alt="" className="w-full aspect-[2/1] object-cover bg-black" />
-                    </button>
-                    <button onClick={() => removeSlice(i)} aria-label={`Remove slice ${i + 1}`} className="absolute top-0 right-0 w-6 h-6 rounded-full bg-[var(--glass-strong)] border border-[var(--line)] grid place-items-center text-muted hover:text-red-600 cursor-pointer shadow"><X className="w-3.5 h-3.5" /></button>
-                  </li>
-                ))}
-                {files.length < MAX_SLICES && (
-                  <li className="shrink-0 pt-1.5">
-                    <button onClick={() => inputRef.current?.click()} className="w-24 aspect-[2/1] rounded-xl border-2 border-dashed border-blue-400/40 grid place-items-center text-primary hover:bg-blue-500/8 cursor-pointer" aria-label="Add more slices"><ImagePlus className="w-4 h-4" /></button>
-                  </li>
-                )}
-              </ul>
+          <div onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); setSlices(e.dataTransfer.files); }}
+            className="mt-9 rounded-[2rem] overflow-hidden transition-shadow" style={dragging ? { boxShadow: '0 0 0 4px var(--w-b)' } : {}}>
+            {files.length ? (
+              <div className="relative bg-black aspect-[2/1] grid place-items-center">
+                <img src={files[active]?.url} alt={`MRI slice ${active + 1} of ${files.length}`} className="w-full h-full object-contain" />
+                {analyzing && <div className="sweep" aria-hidden="true" />}
+                <span className="absolute left-4 bottom-3 text-sm text-white/80 tnum">{active + 1} of {files.length}</span>
+              </div>
+            ) : (
+              <button onClick={() => inputRef.current?.click()} className="surface w-full min-h-[14rem] flex flex-col items-center justify-center gap-3 text-center px-6">
+                <Upload className="w-9 h-9 text-accent" aria-hidden="true" /><span className="text-xl font-semibold">Drop slices here, or choose files</span><span className="text-dim max-w-sm">JPG or PNG, seen from above (axial T1). Three to five from the same scan work best.</span>
+              </button>
             )}
+          </div>
+          <input ref={inputRef} type="file" accept="image/png,image/jpeg" multiple className="sr-only" tabIndex={-1} aria-label="Choose MRI slice images" onChange={(e) => { setSlices(e.target.files); e.target.value = ''; }} />
 
-            <div className="mt-5">
-              <p className="text-sm text-muted flex items-center gap-1.5"><Wand2 className="w-4 h-4 text-violet-500" />No scan at hand? Load 3 real held-out slices:</p>
-              <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {STAGES.map((s) => (
-                  <button key={s} onClick={() => loadSample(s)} disabled={!!loadingSample} aria-pressed={sampleOf === s}
-                    className={`btn btn-sm !justify-start ${sampleOf === s ? 'btn-primary' : 'btn-quiet'}`}>
-                    {loadingSample === s ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span className="w-2 h-2 rounded-full" style={{ background: stageMeta(s).hex }} />}{stageMeta(s).short}
-                  </button>
-                ))}
-              </div>
+          {files.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-3" aria-label="Slices">
+              {files.map((f, i) => (
+                <li key={f.url} className="relative">
+                  <button onClick={() => setActive(i)} aria-label={`Show slice ${i + 1}`} aria-pressed={i === active} className={`block w-24 rounded-2xl overflow-hidden border-3 ${i === active ? 'border-ink' : 'border-transparent opacity-70 hover:opacity-100'}`}><img src={f.url} alt="" className="w-full aspect-[2/1] object-cover bg-black" /></button>
+                  <button onClick={() => removeSlice(i)} aria-label={`Remove slice ${i + 1}`} className="absolute -top-2.5 -right-2.5 w-8 h-8 rounded-full bg-solid border border-line grid place-items-center"><X className="w-4 h-4" /></button>
+                </li>
+              ))}
+              {files.length < MAX_SLICES && <li><button onClick={() => inputRef.current?.click()} aria-label="Add more slices" className="w-24 aspect-[2/1] rounded-2xl border-2 border-dashed border-dim grid place-items-center text-dim hover:text-ink"><ImagePlus className="w-5 h-5" /></button></li>}
+            </ul>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Sample scans">
+            <span className="text-dim mr-1">Or borrow a real one:</span>
+            {STAGES.map((s) => <button key={s} onClick={() => loadSample(s)} disabled={!!loadingSample || analyzing} aria-pressed={sampleOf === s} className="s-chip">{loadingSample === s ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span className="w-2.5 h-2.5 rounded-full" style={{ background: stageMeta(s).color }} aria-hidden="true" />}{stageMeta(s).short}</button>)}
+          </div>
+
+          <details className="mt-7 border-y border-line">
+            <summary className="py-4 font-semibold">Add patient details <span className="font-normal text-dim">(optional)</span></summary>
+            <div className="pb-6 grid grid-cols-2 gap-4">
+              <div className="col-span-2"><label htmlFor="pname" className="label">Name or ID, to compare with earlier scans</label><input id="pname" value={patientName} onChange={(e) => setPatientName(e.target.value)} className="field" autoComplete="off" /></div>
+              <div><label htmlFor="page" className="label">Age</label><input id="page" type="number" inputMode="numeric" min="18" max="110" value={patientAge} onChange={(e) => setPatientAge(e.target.value)} className="field tnum" /></div>
+              <div><label htmlFor="psex" className="label">Sex</label><select id="psex" value={gender} onChange={(e) => setGender(e.target.value)} className="field"><option>Female</option><option>Male</option><option>Other</option></select></div>
+              <div><label htmlFor="pmmse" className="label">MMSE, 0 to 30</label><input id="pmmse" type="number" inputMode="numeric" min="0" max="30" value={mmseScore} onChange={(e) => setMmseScore(e.target.value)} className="field tnum" /></div>
+              <div><label htmlFor="pmoca" className="label">MoCA, 0 to 30</label><input id="pmoca" type="number" inputMode="numeric" min="0" max="30" value={mocaScore} onChange={(e) => setMocaScore(e.target.value)} className="field tnum" /></div>
             </div>
-          </section>
-
-          <section className="glass p-4 sm:p-5" aria-labelledby="patient-h">
-            <div className="flex items-center gap-3"><span className="icon-tile violet !w-9 !h-9 !rounded-xl"><UserRound className="w-4 h-4" /></span>
-              <div><h2 id="patient-h" className="font-semibold text-ink">Patient details</h2><p className="text-xs text-muted">Optional. Age and MMSE help the model; a name links earlier scans.</p></div></div>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <label htmlFor="pname" className="label">Name or ID</label>
-                <input id="pname" value={patientName} onChange={(e) => setPatientName(e.target.value)} className="field" autoComplete="off" placeholder="e.g. Margaret Hale" />
-              </div>
-              <div>
-                <label htmlFor="page" className="label">Age</label>
-                <input id="page" type="number" inputMode="numeric" min="18" max="110" value={patientAge} onChange={(e) => setPatientAge(e.target.value)} className="field tnum" placeholder="72" />
-              </div>
-              <div>
-                <label htmlFor="psex" className="label">Sex</label>
-                <select id="psex" value={gender} onChange={(e) => setGender(e.target.value)} className="field">
-                  <option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="pmmse" className="label">MMSE <span className="font-normal text-muted">0–30</span></label>
-                <input id="pmmse" type="number" inputMode="numeric" min="0" max="30" value={mmseScore} onChange={(e) => setMmseScore(e.target.value)} className="field tnum" placeholder="If known" />
-              </div>
-              <div>
-                <label htmlFor="pmoca" className="label">MoCA <span className="font-normal text-muted">0–30</span></label>
-                <input id="pmoca" type="number" inputMode="numeric" min="0" max="30" value={mocaScore} onChange={(e) => setMocaScore(e.target.value)} className="field tnum" placeholder="If known" />
-              </div>
-            </div>
-          </section>
-
-          {errorMsg && <Notice tone="error" icon={AlertTriangle}>{errorMsg}</Notice>}
-          <button onClick={run} disabled={analyzing || !files.length} className="btn btn-primary w-full !min-h-14 text-base">
-            {analyzing ? <><Loader2 className="w-5 h-5 animate-spin" />Reading {files.length} slice{files.length > 1 ? 's' : ''}…</> : files.length ? <><Brain className="w-5 h-5" />{`Analyse ${files.length} slice${files.length > 1 ? 's' : ''}`}</> : 'Add slices to analyse'}
-          </button>
+          </details>
+          {errorMsg && <Note tone="error" className="mt-5">{errorMsg}</Note>}
+          <button onClick={run} disabled={analyzing || !files.length} className="s-btn s-btn-main mt-7 w-full sm:w-auto sm:min-w-[16rem]">{analyzing ? <><Loader2 className="w-5 h-5 animate-spin" />Reading {many(files.length)}…</> : files.length ? `Read ${many(files.length)}` : 'Add slices first'}</button>
+          {analyzing && <p className="mt-3 text-dim" role="status">If the server was asleep, this can take a minute.</p>}
         </div>
 
-        {/* ---------- report ---------- */}
-        <div ref={reportRef} tabIndex={-1} className="outline-none lg:sticky lg:top-24 scroll-mt-24 min-w-0" aria-live="polite">
-          {result ? (
-            <article className="glass overflow-hidden rise" aria-label="Scan report">
-              <div className="print-only p-6 pb-0">
-                <p className="text-lg font-bold">EDRAS scan report</p>
-                <p className="text-sm">{result.patient_name}{result.patient_age ? `, ${result.patient_age} yrs` : ''}{result.gender ? `, ${result.gender}` : ''} · {when.toLocaleString()} · {info?.slices || 1} slice(s)</p>
-              </div>
-
-              <div className="holo holo-grid !rounded-none relative no-print-bg">
-                <div className="grid sm:grid-cols-[1fr_auto] items-center gap-4 p-6 sm:p-7 relative z-10">
-                  <div>
-                    <p className="text-sm text-white/65">Estimated stage</p>
-                    <p className="mt-1 text-[2.4rem] sm:text-[2.8rem] font-display font-bold leading-none text-white">{stageMeta(result.predicted_stage).long}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <span className="chip chip-dark">{stageMeta(result.predicted_stage).cdr}</span>
-                      <span className="chip chip-dark">{info?.slices || 1} slice{(info?.slices || 1) > 1 ? 's' : ''}{info && info.inputs !== 'image' ? ` + ${info.inputs.replace('image+', '').replace(/\+/g, ', ')}` : ''}</span>
-                      {source === 'model' ? <span className="chip chip-dark"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Trained model</span> : <span className="chip chip-dark"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Demo estimate</span>}
-                    </div>
-                  </div>
-                  <Ring value={conf} size={118} stroke={10} dark sub="confidence" />
-                </div>
-                <div className="h-44 sm:h-52 relative -mt-4 no-print">
-                  <Suspense fallback={null}><NeuroBrain risk={result.dementia_risk_score} className="absolute inset-0" zoom={1.2} label={`3D brain shaded for ${stageMeta(result.predicted_stage).short} risk. An illustration, not this scan.`} /></Suspense>
-                  <p className="absolute right-4 bottom-3 text-[0.7rem] text-white/75">Illustration shaded by risk, not built from this scan</p>
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-7">
-                <div className="space-y-2.5">
-                  {source === 'demo' && <Notice tone="warn" icon={Info}>Demo estimate. The server is unreachable, so this is a rough guess from image brightness, not the trained model.</Notice>}
-                  {inputWarning && <Notice tone="warn" icon={AlertTriangle}>{inputWarning}</Notice>}
-                  {source === 'model' && conf < 55 && !inputWarning && <Notice tone="info" icon={Info}>The model is unsure between stages. Treat this as a prompt for clinical review, not an answer.</Notice>}
-                  {sampleOf && source === 'model' && (
-                    <Notice tone={sampleOf === result.predicted_stage ? 'ok' : 'info'} icon={sampleOf === result.predicted_stage ? CheckCircle2 : Info}>
-                      These are held-out slices from a patient a doctor rated <strong>{stageMeta(sampleOf).short}</strong>. The model {sampleOf === result.predicted_stage ? 'agrees.' : 'disagrees, which happens: see its accuracy by stage on the home page.'}
-                    </Notice>
-                  )}
-                </div>
-
-                <h3 className="mt-6 font-semibold text-ink mb-4">Probability of each stage</h3>
-                <ProbBars probs={probs} predicted={result.predicted_stage} />
-
-                <div className="mt-7 grid sm:grid-cols-2 gap-3">
-                  <div className="rounded-2xl p-4 bg-blue-500/6 border border-blue-500/15">
-                    <h3 className="text-sm font-semibold text-ink flex items-center gap-2"><History className="w-4 h-4 text-primary" />Since the last scan</h3>
-                    {delta === null ? (
-                      <p className="mt-1.5 text-sm text-muted">{patientName.trim() ? `First scan on record for ${result.patient_name}.` : 'Add a patient name to compare with earlier scans.'}</p>
-                    ) : (
-                      <p className={`mt-1.5 text-sm font-semibold flex items-center gap-1.5 ${delta > 3 ? 'text-red-600 dark:text-red-300' : delta < -3 ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink'}`}>
-                        {delta > 3 ? <TrendingUp className="w-4 h-4" /> : delta < -3 ? <TrendingDown className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
-                        {delta > 0 ? '+' : ''}{delta.toFixed(1)} risk points since {new Date(previous.scan_date).toLocaleDateString()}
-                      </p>
-                    )}
-                  </div>
-                  <div className="rounded-2xl p-4 bg-violet-500/6 border border-violet-500/15">
-                    <h3 className="text-sm font-semibold text-ink flex items-center gap-2"><ClipboardList className="w-4 h-4 text-violet-500" />Scan and memory tests</h3>
-                    <p className="mt-1.5 text-sm text-muted">
-                      {!hasCognitive ? 'Enter an MMSE or MoCA score to compare the scan with memory testing.'
-                        : imagingFlag === cognitiveFlag
-                          ? (imagingFlag ? 'They agree: both point to impairment.' : 'They agree: both are within normal limits.')
-                          : imagingFlag
-                            ? 'They disagree: the scan shows change but test scores are normal. Consider early-stage change and repeat testing.'
-                            : 'They disagree: test scores are low but the scan looks typical. Rule out depression, B12, thyroid and medication effects.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 rounded-2xl p-4 bg-emerald-500/6 border border-emerald-500/20">
-                  <h3 className="text-sm font-semibold text-ink flex items-center gap-2"><Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />Suggested next step</h3>
-                  <p className="mt-1.5 text-ink-2 leading-relaxed">{result.recommendations}</p>
-                </div>
-
-                <p className="mt-6 text-xs text-muted leading-relaxed">
-                  EDRAS is a student research project. This is an AI estimate from {info?.slices > 1 ? 'a few images' : 'one image'}, not a medical diagnosis. Talk to a doctor about any concern.
-                </p>
-
-                <div className="mt-5 flex flex-wrap gap-2 no-print">
-                  <button onClick={() => window.print()} className="btn btn-primary"><Printer className="w-4 h-4" />Print or save as PDF</button>
-                  <button onClick={reset} className="btn btn-quiet"><RotateCcw className="w-4 h-4" />New scan</button>
-                </div>
-              </div>
+        <div ref={reportRef} tabIndex={-1} className="outline-none scroll-mt-24 min-w-0 lg:pt-[24rem]" aria-live="polite">
+          {result && (
+            <article aria-label="Scan report" className="rise">
+              <div className="print-only mb-6"><p className="text-xl font-bold">EDRAS scan report</p><p>{[result.patient_name, result.patient_age && `${result.patient_age} years`, result.gender].filter(Boolean).join(', ')}. {when.toLocaleString()}</p></div>
+              <h2 className="text-dim text-lg">Estimated stage</h2>
+              <p className="display text-[3.6rem] sm:text-[5rem]">{stageMeta(result.predicted_stage).short}</p>
+              <p className="mt-3 text-lg text-dim"><b className="text-ink tnum">{Math.round(conf)}% sure</b>, from {many(info?.slices || 1)}{info && info.inputs !== 'image' ? ` with ${info.inputs.replace('image+', '').replace(/\+/g, ', ')}` : ''}. {stageMeta(result.predicted_stage).cdr} on the clinical scale.</p>
+              <div className="mt-8 max-w-[34rem]"><StageScale stage={result.predicted_stage} /></div>
             </article>
-          ) : (
-            <div className="glass overflow-hidden">
-              <div className="holo holo-grid !rounded-none h-64 sm:h-72 relative">
-                <Suspense fallback={null}><NeuroBrain risk={15} controls className="absolute inset-0" /></Suspense>
-                {analyzing && (
-                  <div className="absolute inset-0 grid place-items-center bg-black/30 backdrop-blur-[2px]" role="status">
-                    <div className="text-center text-white"><Loader2 className="w-8 h-8 mx-auto animate-spin text-cyan-300" /><p className="mt-3 font-semibold">Reading the slices</p><p className="text-sm text-white/65">If the server was idle it needs about a minute to wake.</p></div>
-                  </div>
-                )}
-              </div>
-              <div className="p-6 sm:p-7">
-                <h2 className="text-xl font-bold text-ink">Your report will appear here</h2>
-                <p className="mt-1.5 text-muted">The most likely stage, the probability of each stage, and warnings when the input looks unusual.</p>
-                <ul className="mt-5 space-y-3">
-                  {[[CheckCircle2, 'Use axial (top-down) T1-weighted slices through the middle of the brain.'], [Layers, 'Add three to five slices from the same scan, not one each from different scans.'], [Crop, 'Crop away labels, rulers and side-by-side panels.']].map(([Icon, t]) => (
-                    <li key={t} className="flex gap-3 text-[0.95rem] text-ink-2"><Icon className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />{t}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
           )}
         </div>
-      </div>
-    </div>
+      </Page>
+
+      {result && (
+        <Page className="py-8 rise">
+          <div className="space-y-3">
+            {source === 'demo' && <Note tone="warn"><strong>Demo estimate.</strong> The server is unreachable, so this is a rough guess from image brightness, not the trained model.</Note>}
+            {inputWarning && source === 'model' && <Note tone="warn">{inputWarning}</Note>}
+            {source === 'model' && conf < 55 && !inputWarning && <Note tone="warn">The model is torn between stages. Treat this as a reason to look closer, not an answer.</Note>}
+            {sampleOf && source === 'model' && <Note tone={sampleOf === result.predicted_stage ? 'ok' : 'info'}>A doctor rated this patient <strong>{stageMeta(sampleOf).short.toLowerCase()}</strong>. {sampleOf === result.predicted_stage ? 'The model agrees.' : 'The model disagrees. That happens, and it is why a clinician has the last word.'}</Note>}
+          </div>
+          <div className="mt-12 grid lg:grid-cols-2 gap-x-20 gap-y-12">
+            <section><H2>How sure it is</H2><div className="mt-7"><ProbBars probs={probs} predicted={result.predicted_stage} /></div></section>
+            <section>
+              <H2>What it means next</H2>
+              <p className="mt-6 text-lg leading-relaxed">{result.recommendations}</p>
+              <dl className="mt-7 rows">
+                <div className="py-4"><dt className="font-semibold">Compared with last time</dt><dd className="mt-1 text-dim">{delta === null ? (patientName.trim() ? `This is the first scan on record for ${result.patient_name}.` : 'Add a name to compare with earlier scans.') : `Risk is ${Math.abs(delta) < 3 ? 'about the same as' : delta > 0 ? `${delta.toFixed(0)} points higher than` : `${Math.abs(delta).toFixed(0)} points lower than`} on ${new Date(previous.scan_date).toLocaleDateString()}.`}</dd></div>
+                <div className="py-4"><dt className="font-semibold">Compared with memory tests</dt><dd className="mt-1 text-dim">{!hasCognitive ? 'Add an MMSE or MoCA score to check them against the scan.' : imagingFlag === cognitiveFlag ? (imagingFlag ? 'They agree: both point to impairment.' : 'They agree: both are in the usual range.') : imagingFlag ? 'They disagree: the scan shows change but the scores are normal. Consider early change, and test again later.' : 'They disagree: the scores are low but the scan looks typical. Rule out depression, B12, thyroid and medication effects.'}</dd></div>
+              </dl>
+            </section>
+          </div>
+          <p className="mt-10 text-dim max-w-[46rem]">This is an AI estimate from a student research project, not a diagnosis. The 3D brain is an illustration shaded by the result; it isn't built from this scan.</p>
+          <div className="mt-6 flex flex-wrap gap-3 no-print"><button onClick={() => window.print()} className="s-btn s-btn-main"><Printer className="w-4 h-4" />Print or save as PDF</button><button onClick={() => { reset(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="s-btn s-btn-line">Read another scan</button></div>
+        </Page>
+      )}
+    </>
   );
 }

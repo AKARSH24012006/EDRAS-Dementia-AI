@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Lenis from 'lenis';
 import { Check, X as Cross, Loader2, Play, ArrowDown, RotateCcw, Code2 } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
 import { SAMPLE_SCANS, MODEL_FACTS, STAGES, stageMeta } from '../lib/stages';
 import { http, useBackendMode } from '../lib/backend';
 import { WORLDS } from '../lib/worlds';
+import Reveal from '../components/Reveal';
+import 'lenis/dist/lenis.css';
 
 const BrainStage = lazy(() => import('../components/BrainStage'));
 const REPO = 'https://github.com/AKARSH24012006/EDRAS-Dementia-AI';
@@ -13,10 +16,23 @@ const riskOf = (probs) => (probs ? STAGES.reduce((a, s, i) => a + (probs[s] || 0
 const SLICES = ['/samples/mild_dementia-0184-110.jpg', '/samples/mild_dementia-0184-137.jpg', '/samples/mild_dementia-0291-102.jpg'];
 const STAGE_STOPS = [['Healthy', 0], ['Very mild', 0.33], ['Mild', 0.66], ['Moderate', 1]];
 
-function useWorld() {
-  const [world, setWorld] = useState(() => { try { return localStorage.getItem('edras_world') || 'bio'; } catch { return 'bio'; } });
-  useEffect(() => { try { localStorage.setItem('edras_world', world); } catch { /* private mode */ } }, [world]);
-  return [world, setWorld];
+const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (x * 6 - 15) + 10); };
+const POSE_KEYS = ['x', 'y', 'scale', 'slice', 'sliceY', 'atrophy', 'opacity', 'spin'];
+
+// Where the brain sits in each chapter. Scrolling blends one pose into the next.
+function poses(mobile, light, atrophy, risk) {
+  const m = (a, b) => (mobile ? a : b);
+  const base = { x: 0, y: 0, scale: 1, slice: 0, sliceY: 0.8, atrophy: 0, opacity: 1, spin: 0.0026, focus: -1 };
+  return {
+    hero: { ...base, x: m(0, 0.5), y: m(0.95, 0), scale: m(0.62, 0.8) },
+    slice: { ...base, x: m(0, -0.45), y: m(0.95, 0), scale: m(0.62, 0.82), slice: 1, spin: 0.0012 },
+    age: { ...base, x: m(0, 0.42), y: m(1.05, 0), scale: m(0.58, 0.88), sliceY: -0.47, atrophy, spin: 0.0016 },
+    read: { ...base, x: m(0, -0.5), y: m(0.6, 0), scale: m(0.7, 0.78), sliceY: -0.47, atrophy: Math.max(0, (risk - 5) / 87), opacity: m(0.45, 1) },
+    how: { ...base, scale: 1.25, opacity: light ? 0.14 : 0.2, spin: 0.0015 },
+    try: { ...base, scale: 1.25, opacity: light ? 0.14 : 0.2, spin: 0.0015 },
+    honest: { ...base, x: m(0, 0.48), y: m(0.95, 0), scale: m(0.6, 0.85), atrophy: 0.25, opacity: m(0.5, 1), focus: 1 },
+    start: { ...base, y: m(1.05, 0.6), scale: m(0.58, 0.62), spin: 0.0042 },
+  };
 }
 
 /* ---------------- chapter: the model reads real patients ---------------- */
@@ -186,8 +202,7 @@ function Assistant() {
 }
 
 /* ---------------- page ---------------- */
-export default function Landing({ signedIn, appHome }) {
-  const [world, setWorld] = useWorld();
+export default function Landing({ signedIn, appHome, world, setWorld }) {
   const brain = useRef(null);
   const [atrophy, setAtrophy] = useState(0);
   const [sliceIdx, setSliceIdx] = useState(0);
@@ -199,52 +214,56 @@ export default function Landing({ signedIn, appHome }) {
 
   useEffect(() => { document.title = 'EDRAS · See dementia in a brain MRI'; }, []);
 
+  const atrophyRef = useRef(0);
   const direct = useCallback(() => {
-    const vh = window.innerHeight, mobile = window.innerWidth < 900;
-    let active = 'hero';
-    document.querySelectorAll('[data-chapter]').forEach((el) => {
-      const r = el.getBoundingClientRect();
-      if (r.top <= vh * 0.5 && r.bottom > vh * 0.5) active = el.dataset.chapter;
-    });
-    setChapter(active);
-    const side = (v) => (mobile ? 0 : v);
-    const b = brain.current; if (!b) return;
-    if (active === 'hero') b.set({ x: side(0.5), y: mobile ? 0.95 : 0, scale: mobile ? 0.62 : 0.8, slice: 0, atrophy: 0, opacity: 1, spin: 0.0028, focus: -1 });
-    else if (active === 'slice') {
-      const r = sliceRef.current.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -r.top / (r.height - vh)));
-      setSliceIdx(Math.min(2, Math.floor(p * 3)));
-      b.set({ x: side(-0.45), y: mobile ? 0.95 : 0, scale: mobile ? 0.62 : 0.82, slice: 1, sliceY: 0.78 - p * 1.25, atrophy: 0, opacity: 1, spin: 0.0012, focus: -1 });
-    } else if (active === 'age') b.set({ x: side(0.42), y: mobile ? 1.05 : 0, scale: mobile ? 0.58 : 0.88, slice: 0, opacity: 1, spin: 0.0016, focus: -1 });
-    else if (active === 'read') b.set({ x: side(-0.5), y: mobile ? 0.6 : 0, scale: mobile ? 0.7 : 0.78, slice: 0, atrophy: Math.max(0, (readRisk.current - 5) / 87), opacity: mobile ? 0.45 : 1, spin: 0.0028, focus: -1 });
-    else if (active === 'how' || active === 'try') b.set({ x: 0, y: 0, scale: 1.25, slice: 0, atrophy: 0, opacity: W.light ? 0.14 : 0.2, spin: 0.0015, focus: -1 });
-    else if (active === 'honest') b.set({ x: side(0.48), y: mobile ? 0.95 : 0, scale: mobile ? 0.6 : 0.85, slice: 0, atrophy: 0.25, opacity: mobile ? 0.5 : 1, spin: 0.0028, focus: 1 });
-    else if (active === 'start') b.set({ x: 0, y: mobile ? 1.05 : 0.6, scale: mobile ? 0.58 : 0.62, slice: 0, atrophy: 0, opacity: 1, spin: 0.005, focus: -1 });
+    const vh = window.innerHeight, mobile = window.innerWidth < 900, mid = vh * 0.5;
+    const P = poses(mobile, W.light, atrophyRef.current, readRisk.current);
+    const els = [...document.querySelectorAll('[data-chapter]')];
+    if (!els.length) return;
+    let i = els.findIndex((el) => el.getBoundingClientRect().bottom > mid);
+    if (i < 0) i = els.length - 1;
+    const id = els[i].dataset.chapter; setChapter(id);
+
+    const s = sliceRef.current.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -s.top / (s.height - vh)));
+    setSliceIdx(Math.min(2, Math.floor(p * 3)));
+    P.slice.sliceY = 0.8 - p * 1.27;
+
+    // near a boundary, blend this chapter's pose with its neighbour's
+    const r = els[i].getBoundingClientRect(), zone = vh * 0.42;
+    let from = P[id], to = P[id], t = 0;
+    if (r.bottom - mid < zone && els[i + 1]) { to = P[els[i + 1].dataset.chapter]; t = smooth(0.5 - (r.bottom - mid) / zone / 2); }
+    else if (mid - r.top < zone && els[i - 1]) { from = P[els[i - 1].dataset.chapter]; t = smooth(0.5 + (mid - r.top) / zone / 2); }
+    const pose = { focus: P[id].focus };
+    POSE_KEYS.forEach((key) => { pose[key] = from[key] + (to[key] - from[key]) * t; });
+    brain.current?.set(pose);
   }, [W.light]);
 
   useEffect(() => {
     let raf = 0;
     const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(direct); };
     window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on);
-    const t = setTimeout(direct, 50);
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); clearTimeout(t); cancelAnimationFrame(raf); };
+    on();
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); cancelAnimationFrame(raf); };
   }, [direct]);
 
+  // glide instead of stepping with the mouse wheel (off automatically for reduced motion)
+  useEffect(() => { const l = new Lenis({ autoRaf: true, lerp: 0.085, anchors: true }); return () => l.destroy(); }, []);
   // let the brain gather itself once the engine has loaded
   useEffect(() => { const t = setInterval(() => { if (brain.current) { brain.current.set({ form: 1 }); direct(); clearInterval(t); } }, 100); return () => clearInterval(t); }, [direct]);
-  useEffect(() => { if (chapter === 'age') brain.current?.set({ atrophy }); }, [atrophy, chapter]);
-  const onRisk = useCallback((r) => { readRisk.current = r; if (chapter === 'read') brain.current?.set({ atrophy: Math.max(0, (r - 5) / 87) }); }, [chapter]);
+  useEffect(() => { atrophyRef.current = atrophy; direct(); }, [atrophy, direct]);
+  const onRisk = useCallback((r) => { readRisk.current = r; direct(); }, [direct]);
 
   const stageAt = STAGE_STOPS.reduce((a, s) => (atrophy >= s[1] - 0.165 ? s : a), STAGE_STOPS[0])[0];
   const dim = { color: 'var(--w-dim)' };
 
   return (
-    <div className="story relative min-h-screen overflow-x-clip" data-world={world}>
+    <div className="story relative min-h-screen overflow-x-clip">
       <Suspense fallback={null}>
         <BrainStage ref={brain} world={world} initial={{ form: 0 }} className="fixed inset-0 z-0" label="A 3D brain made of light. It changes as you scroll. Drag to turn it." />
       </Suspense>
 
-      <header className="fixed top-0 inset-x-0 z-30">
+      <header className="fixed top-0 inset-x-0 z-30" style={{ background: 'linear-gradient(var(--w-bg) 55%, transparent)' }}>
         <div className="max-w-[90rem] mx-auto px-5 sm:px-10 h-20 flex items-center gap-8">
           <Link to="/" className="flex items-center gap-3" aria-label="EDRAS home"><LogoMark className="w-9 h-9" /><span className="font-semibold text-lg tracking-tight">EDRAS</span></Link>
           <nav aria-label="Chapters" className="hidden md:flex gap-7 text-[0.95rem]" style={dim}>
@@ -262,8 +281,8 @@ export default function Landing({ signedIn, appHome }) {
       <main className="relative z-10">
         <section data-chapter="hero" className="min-h-[100svh] flex items-end md:items-center">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-16 md:pb-0 pt-[46svh] md:pt-0">
-            <h1 className="display text-[3.1rem] sm:text-[5rem] lg:text-[6.6rem] max-w-[11ch]">Memory leaves a mark.</h1>
-            <p className="lede mt-6">EDRAS finds it in a brain MRI in about three seconds, and tells you how sure it is. A research project tested on {MODEL_FACTS.testPatients} patients it had never seen.</p>
+            <Reveal as="h1" className="display text-[3.1rem] sm:text-[5rem] lg:text-[6.6rem] max-w-[11ch]" text="Memory leaves a mark." />
+            <Reveal as="p" className="lede mt-6" delay={260}>EDRAS finds it in a brain MRI in about three seconds, and tells you how sure it is. A research project tested on {MODEL_FACTS.testPatients} patients it had never seen.</Reveal>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to={go} state={{ from: '/app/scan-analysis' }} className="s-btn s-btn-main">Analyse a scan</Link>
               <a href="#slice" className="s-btn s-btn-line">See how it works<ArrowDown className="w-4 h-4 s-cue" /></a>
@@ -275,8 +294,8 @@ export default function Landing({ signedIn, appHome }) {
           <div className="sticky top-0 h-[100svh] flex items-end md:items-center">
             <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-10 md:pb-0 grid md:grid-cols-2">
               <div className="md:col-start-2 md:pl-8">
-                <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[12ch]">An MRI is a stack of slices.</h2>
-                <p className="lede mt-5">Each image is one cut through the brain. EDRAS reads three to five from the middle, where memory lives. Keep scrolling to move the cut.</p>
+                <Reveal as="h2" className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[12ch]" text="An MRI is a stack of slices." />
+                <Reveal as="p" className="lede mt-5" delay={260}>Each image is one cut through the brain. EDRAS reads three to five from the middle, where memory lives. Keep scrolling to move the cut.</Reveal>
                 <div className="mt-7 relative w-full max-w-[26rem] aspect-[2/1] rounded-[1.5rem] overflow-hidden bg-black border" style={{ borderColor: 'var(--w-faint)' }}>
                   {SLICES.map((src, i) => (
                     <img key={src} src={src} alt={i === sliceIdx ? `MRI slice ${i + 1} of 3` : ''} className="absolute inset-0 w-full h-full object-contain transition-opacity duration-500" style={{ opacity: i === sliceIdx ? 1 : 0 }} width="496" height="248" />
@@ -291,8 +310,8 @@ export default function Landing({ signedIn, appHome }) {
         <section data-chapter="age" className="min-h-[100svh] flex items-end md:items-center">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-16">
             <div className="max-w-[36rem]">
-              <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]">Dementia reshapes the brain.</h2>
-              <p className="lede mt-5">The memory centre, the hippocampus, shrinks. The fluid spaces in the middle, the ventricles, swell to fill the gap. Drag to watch it happen.</p>
+              <Reveal as="h2" className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]" text="Dementia reshapes the brain." />
+              <Reveal as="p" className="lede mt-5" delay={260}>The memory centre, the hippocampus, shrinks. The fluid spaces in the middle, the ventricles, swell to fill the gap. Drag to watch it happen.</Reveal>
               <div className="mt-9 s-panel p-5 sm:p-6">
                 <div className="flex items-baseline justify-between">
                   <label htmlFor="age-slider" className="text-sm" style={dim}>Stage</label>
@@ -313,8 +332,8 @@ export default function Landing({ signedIn, appHome }) {
         <section id="read" data-chapter="read" className="min-h-[100svh] flex items-center scroll-mt-20">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20 grid md:grid-cols-2">
             <div className="md:col-start-2 md:pl-8">
-              <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]">EDRAS learned to see it.</h2>
-              <p className="lede mt-5 mb-8">Pick a patient the model never saw in training, and compare its answer with the doctor's.</p>
+              <Reveal as="h2" className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]" text="EDRAS learned to see it." />
+              <Reveal as="p" className="lede mt-5 mb-8" delay={260}>Pick a patient the model never saw in training, and compare its answer with the doctor's.</Reveal>
               <ReadDemo onRisk={onRisk} />
             </div>
           </div>
@@ -322,7 +341,7 @@ export default function Landing({ signedIn, appHome }) {
 
         <section data-chapter="how" className="min-h-[90svh] flex items-center">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20">
-            <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[14ch]">Slices in. A report out.</h2>
+            <Reveal as="h2" className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[14ch]" text="Slices in. A report out." />
             <ol className="mt-14 grid md:grid-cols-3 gap-10 md:gap-6 relative">
               <div className="hidden md:block absolute top-5 left-0 right-0 h-px spectrum opacity-60" aria-hidden="true" />
               {[['Upload', 'Drop three to five axial slices from one MRI. JPG or PNG.', '10 seconds'], ['Read', 'The network scores every slice for four stages and averages them.', 'about 3 seconds'], ['Report', 'The stage, how sure it is, warnings, and a one-page PDF for a doctor.', 'instant']].map(([t, d, time], i) => (
@@ -339,7 +358,7 @@ export default function Landing({ signedIn, appHome }) {
 
         <section id="try" data-chapter="try" className="min-h-[100svh] flex items-center scroll-mt-20">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20">
-            <h2 className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[15ch]">A scan is one signal. Try the others.</h2>
+            <Reveal as="h2" className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem] max-w-[15ch]" text="A scan is one signal. Try the others." />
             <div className="mt-12 grid lg:grid-cols-[1fr_1.25fr_1fr] gap-5">
               <div className="s-panel p-6"><ReactionTest /></div>
               <div className="s-panel p-6"><RiskFactors /></div>
@@ -351,9 +370,9 @@ export default function Landing({ signedIn, appHome }) {
         <section id="honest" data-chapter="honest" className="min-h-[100svh] flex items-center scroll-mt-20">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20">
             <div className="max-w-[38rem]">
-              <p className="display text-[6rem] sm:text-[9rem] lg:text-[11rem] spectrum-text tabular-nums">{MODEL_FACTS.scanAccuracy}%</p>
-              <h2 className="text-2xl sm:text-3xl font-semibold mt-2">right on patients it had never seen.</h2>
-              <p className="lede mt-4">Tested once, on {MODEL_FACTS.testPatients} people kept out of training. It is strong at telling healthy from impaired, and honest about what it can't do yet.</p>
+              <Reveal as="p" className="display text-[6rem] sm:text-[9rem] lg:text-[11rem] tabular-nums"><span className="spectrum-text">{MODEL_FACTS.scanAccuracy}%</span></Reveal>
+              <Reveal as="h2" className="text-2xl sm:text-3xl font-semibold mt-2" delay={150} text="right on patients it had never seen." />
+              <Reveal as="p" className="lede mt-4" delay={260}>Tested once, on {MODEL_FACTS.testPatients} people kept out of training. It is strong at telling healthy from impaired, and honest about what it can't do yet.</Reveal>
               <ul className="mt-9 space-y-4">
                 {MODEL_FACTS.recall.map(([s, r], i) => (
                   <li key={s}>
@@ -369,8 +388,8 @@ export default function Landing({ signedIn, appHome }) {
 
         <section data-chapter="start" className="min-h-[100svh] flex items-end">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-16 text-center">
-            <h2 className="display text-[2.8rem] sm:text-[4.6rem] lg:text-[6rem]">Bring a scan.<br />Or borrow one of ours.</h2>
-            <p className="lede mx-auto mt-5">The scan page has real held-out slices for every stage. Demo accounts take one click.</p>
+            <h2><Reveal as="span" className="display block text-[2.8rem] sm:text-[4.6rem] lg:text-[6rem]" text="Bring a scan." /> <Reveal as="span" className="display block text-[2.8rem] sm:text-[4.6rem] lg:text-[6rem]" delay={180} text="Or borrow one of ours." /></h2>
+            <Reveal as="p" className="lede mx-auto mt-5" delay={260}>The scan page has real held-out slices for every stage. Demo accounts take one click.</Reveal>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to={go} state={{ from: '/app/scan-analysis' }} className="s-btn s-btn-main">Analyse a scan</Link>
               <a href={REPO} target="_blank" rel="noreferrer" className="s-btn s-btn-line"><Code2 className="w-4 h-4" />Read the code</a>

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
 import Shell, { allItems } from './components/Shell';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import { detectBackend } from './lib/backend';
+import { WORLDS } from './lib/worlds';
 
 // Each app page loads on demand, so the landing page stays small and fast.
 const PAGES = {
@@ -30,16 +31,10 @@ function readSession() {
 }
 
 function PageFallback() {
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8" role="status" aria-busy="true" aria-label="Loading">
-      <div className="h-9 w-64 rounded-md bg-slate-400/20 animate-pulse" />
-      <div className="mt-3 h-4 w-96 max-w-full rounded bg-slate-400/15 animate-pulse" />
-      <div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-32 rounded-xl bg-slate-400/15 animate-pulse" />)}</div>
-    </div>
-  );
+  return <div className="min-h-[60vh]" role="status" aria-busy="true"><span className="sr-only">Loading</span></div>;
 }
 
-function AppPage({ session, theme, toggleTheme, onLogout, onUpdateUser }) {
+function AppPage({ session, world, setWorld, onLogout, onUpdateUser }) {
   const { tab } = useParams();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -56,35 +51,41 @@ function AppPage({ session, theme, toggleTheme, onLogout, onUpdateUser }) {
   const blocked = isPatient && DOCTOR_ONLY.includes(tab);
 
   return (
-    <Shell user={user} theme={theme} toggleTheme={toggleTheme} onLogout={onLogout} onOpenProfile={() => setProfileOpen(true)} title={item?.label}>
+    <Shell user={user} world={world} setWorld={setWorld} onLogout={onLogout} onOpenProfile={() => setProfileOpen(true)}>
       <Suspense fallback={<PageFallback />}>
         {blocked
           ? <AccessDenied onReturnToPatientSpace={() => setActiveTab('patient-space')} onSwitchToDoctorLogin={onLogout} />
-          : <Page setActiveTab={setActiveTab} theme={theme} user={user} />}
-        {profileOpen && <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} user={user} onUpdateUser={onUpdateUser} theme={theme} />}
+          : <Page key={tab} setActiveTab={setActiveTab} user={user} />}
+        {profileOpen && <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} user={user} onUpdateUser={onUpdateUser} />}
       </Suspense>
     </Shell>
   );
 }
 
+function useStoredWorld(key, fallback) {
+  const [w, setW] = useState(() => { try { const v = localStorage.getItem(key); return WORLDS[v] ? v : fallback; } catch { return fallback; } });
+  useEffect(() => { try { localStorage.setItem(key, w); } catch { /* private mode */ } }, [key, w]);
+  return [w, setW];
+}
+
 export default function App() {
   const [session, setSession] = useState(readSession);
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('edras_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { return 'light'; }
-  });
+  // The landing page is dark by default, everything from sign-in onwards is light. Each remembers its own choice.
+  const [landingWorld, setLandingWorld] = useStoredWorld('edras_world', 'bio');
+  const [appWorld, setAppWorld] = useStoredWorld('edras_app_world', 'pearl');
   const navigate = useNavigate();
   const location = useLocation();
   const signedOut = useRef(false);
+  const onLanding = location.pathname === '/';
+  const world = onLanding ? landingWorld : appWorld;
 
   useEffect(() => { detectBackend(); }, []);
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121419' : '#eef0f3');
-    try { localStorage.setItem('edras_theme', theme); } catch { /* private mode */ }
-  }, [theme]);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.world = world; root.classList.toggle('dark', !WORLDS[world].light);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--w-bg').trim());
+  }, [world]);
   useEffect(() => { if (location.pathname === '/') document.title = 'EDRAS · Dementia stage from brain MRI'; }, [location.pathname]);
-
-  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   // The /signin route redirects once a session exists, to the page that asked for sign-in if any.
   const handleLoginSuccess = (user, token) => { signedOut.current = false; setSession({ user, token }); };
@@ -111,11 +112,11 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<Landing signedIn={signedIn} appHome={home} theme={theme} toggleTheme={toggleTheme} />} />
-      <Route path="/signin" element={signedIn ? <Navigate to={afterSignIn} replace /> : <Login onLoginSuccess={handleLoginSuccess} theme={theme} toggleTheme={toggleTheme} />} />
+      <Route path="/" element={<Landing signedIn={signedIn} appHome={home} world={landingWorld} setWorld={setLandingWorld} />} />
+      <Route path="/signin" element={signedIn ? <Navigate to={afterSignIn} replace /> : <Login onLoginSuccess={handleLoginSuccess} world={appWorld} setWorld={setAppWorld} />} />
       <Route path="/app" element={<Navigate to={signedIn ? home : '/signin'} replace />} />
       <Route path="/app/:tab" element={signedIn
-        ? <AppPage session={session} theme={theme} toggleTheme={toggleTheme} onLogout={handleLogout} onUpdateUser={handleUpdateUser} />
+        ? <AppPage session={session} world={appWorld} setWorld={setAppWorld} onLogout={handleLogout} onUpdateUser={handleUpdateUser} />
         : signedOut.current ? <Navigate to="/" replace /> : <Navigate to="/signin" replace state={{ from: location.pathname }} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

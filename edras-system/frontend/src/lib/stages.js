@@ -2,10 +2,10 @@
 export const STAGES = ['Non Demented', 'Very Mild Dementia', 'Mild Dementia', 'Moderate Dementia'];
 
 export const STAGE_META = {
-  'Non Demented': { i: 0, short: 'Healthy', long: 'Non Demented', cdr: 'CDR 0', fg: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-500/12', bd: 'border-emerald-500/30', fill: 'bg-emerald-500', grad: 'from-emerald-400 to-teal-500', hex: '#10b981' },
-  'Very Mild Dementia': { i: 1, short: 'Very mild', long: 'Very Mild Dementia', cdr: 'CDR 0.5', fg: 'text-blue-700 dark:text-blue-300', bg: 'bg-blue-500/12', bd: 'border-blue-500/30', fill: 'bg-blue-500', grad: 'from-sky-400 to-blue-600', hex: '#3b82f6' },
-  'Mild Dementia': { i: 2, short: 'Mild', long: 'Mild Dementia', cdr: 'CDR 1', fg: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-500/14', bd: 'border-amber-500/35', fill: 'bg-amber-500', grad: 'from-amber-400 to-orange-500', hex: '#f59e0b' },
-  'Moderate Dementia': { i: 3, short: 'Moderate', long: 'Moderate Dementia', cdr: 'CDR 2', fg: 'text-red-700 dark:text-red-300', bg: 'bg-red-500/12', bd: 'border-red-500/30', fill: 'bg-red-500', grad: 'from-rose-500 to-red-600', hex: '#ef4444' },
+  'Non Demented': { i: 0, short: 'Healthy', long: 'Non Demented', cdr: 'CDR 0', color: 'var(--st0)' },
+  'Very Mild Dementia': { i: 1, short: 'Very mild', long: 'Very Mild Dementia', cdr: 'CDR 0.5', color: 'var(--st1)' },
+  'Mild Dementia': { i: 2, short: 'Mild', long: 'Mild Dementia', cdr: 'CDR 1', color: 'var(--st2)' },
+  'Moderate Dementia': { i: 3, short: 'Moderate', long: 'Moderate Dementia', cdr: 'CDR 2', color: 'var(--st3)' },
 };
 
 // Live data sometimes uses older labels ("Non Demented (ND)", "Very Mild (VMD)").
@@ -18,7 +18,7 @@ export function normaliseStage(name = '') {
   return null;
 }
 
-export const stageMeta = (name) => STAGE_META[normaliseStage(name)] || { i: -1, short: name || 'Unknown', long: name || 'Unknown', cdr: '', fg: 'text-muted', bg: 'bg-slate-500/10', bd: 'border-slate-500/20', fill: 'bg-slate-400', grad: 'from-slate-400 to-slate-500', hex: '#94a3b8' };
+export const stageMeta = (name) => STAGE_META[normaliseStage(name)] || { i: -1, short: name || 'Unknown', long: name || 'Unknown', cdr: '', color: 'var(--w-dim)' };
 
 // Recorded outputs of the trained model on held-out OASIS patients (never seen in training).
 // Used on the landing page when the free server is asleep; the live model is tried first.

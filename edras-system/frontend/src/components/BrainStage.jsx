@@ -67,10 +67,11 @@ function build() {
 let DATA = null;
 
 const VERT = `
-uniform float uTime, uPixel, uScale, uForm, uAtrophy, uSliceY, uSlice, uFocus;
+uniform float uTime, uPixel, uScale, uForm, uAtrophy, uSliceY, uSlice, uFocus, uFocusAmt, uLight, uDist;
 uniform vec3 uC1, uC2, uC3, uHotA, uHotB, uHotC;
 attribute float size, phase, region, tz; attribute vec3 scatter;
 varying vec3 vColor; varying float vAlpha;
+varying float vLit;
 float ease(float t){ return t < .5 ? 4.*t*t*t : 1. - pow(-2.*t + 2., 3.) / 2.; }
 void main(){
   vec3 p = position; float a = uAtrophy;
@@ -86,21 +87,37 @@ void main(){
   vColor = hot ? hotc : cortex;
   float tw = .8 + .2 * sin(uTime * 1.7 + phase);
   float pulse = hot ? .9 + .25 * sin(uTime * 3. + phase) : tw;
-  float focus = (uFocus < -.5 || abs(region - uFocus) < .5) ? 1. : .14;
+  float focus = abs(region - uFocus) < .5 ? 1. : mix(1., .14, uFocusAmt);
   float drop = (region < .5 && fract(phase * .37) < a * .3) ? .12 : 1.;
   float band = uSlice * smoothstep(.055, 0., abs(p.y - uSliceY));
   float cut = p.y > uSliceY ? mix(1., .06, uSlice) : 1.;
   vColor = mix(vColor, vec3(1.), band * .65);
   vAlpha = focus * drop * cut * (hot ? .44 : .55) * mix(.35, 1., f) + band * .55;
-  gl_PointSize = size * uScale * uPixel * pulse * (1. + band * 1.3) / -mv.z;
+  float depth = clamp((-mv.z - (uDist - 1.0)) / 2.0, 0., 1.);
+  float px = size * uScale * uPixel * (1. + band * 1.3) / -mv.z;
   gl_Position = projectionMatrix * mv;
+  vLit = 1.;
+  if (uLight > .5) {
+    // Light pages: every point is a solid, lit bead. Hidden parts shrink away instead of fading.
+    vec3 c = region < .5 ? vec3(sign(position.x) * .47, .04, 0.) : region > 2.5 ? vec3(0., -.55, -.7) : position - vec3(0., .1, 0.);
+    vec3 n = normalize(normalMatrix * (position - c));
+    vLit = mix(.62, 1.12, clamp(dot(n, normalize(vec3(-.45, .75, .55))) * .5 + .5, 0., 1.)) * mix(1.04, .8, depth);
+    gl_PointSize = px * (hot ? 2.1 * (.94 + .06 * pulse) : 2.35) * sqrt(focus * drop * cut) * mix(.35, 1., f);
+    vAlpha = 1.;
+    if (hot) gl_Position.z -= .16 * gl_Position.w * (1. - depth * .2) * .1; // memory centre shows through the cortex
+  } else gl_PointSize = px * pulse;
 }`;
 const FRAG = `
-uniform float uOpacity, uLight; varying vec3 vColor; varying float vAlpha;
+uniform float uOpacity, uLight; varying vec3 vColor; varying float vAlpha, vLit;
 void main(){
   float d = length(gl_PointCoord - .5); if (d > .5) discard;
   float a = pow(smoothstep(.5, 0., d), 1.7);
-  if (uLight > .5) gl_FragColor = vec4(vColor * .92, min(1., a * vAlpha * 1.9) * uOpacity);
+  if (uLight > .5) {
+    vec2 q = (gl_PointCoord - .5) * 2.; vec3 n = vec3(q.x, -q.y, sqrt(max(0., 1. - dot(q, q))));
+    float dif = max(0., dot(n, normalize(vec3(-.45, .75, .6)))), spec = pow(max(0., dot(n, normalize(vec3(-.3, .5, .85)))), 26.);
+    vec3 col = pow(vColor, vec3(1. / 2.2)) * (.6 + .52 * dif) * vLit + spec * .5;
+    gl_FragColor = vec4(col, uOpacity * smoothstep(.5, .47, d));
+  }
   else gl_FragColor = vec4(vColor * (.85 + (.5 - d) * .8), a * vAlpha * uOpacity);
 }`;
 const PLANE_FRAG = `
@@ -138,7 +155,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr); renderer.setClearColor(0, 0);
     el.appendChild(renderer.domElement);
-    renderer.domElement.style.cssText = `width:100%;height:100%;display:block;touch-action:pan-y;${interactive ? 'cursor:grab' : ''}`;
+    renderer.domElement.style.cssText = `width:100%;height:100%;display:block;touch-action:pan-y;`;
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const scene = new THREE.Scene();
@@ -159,7 +176,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     if (!reduced && initial?.form !== undefined) cur.form = initial.form;
     const U = {
       uTime: { value: 0 }, uPixel: { value: dpr }, uScale: { value: 26 }, uForm: { value: cur.form }, uAtrophy: { value: cur.atrophy },
-      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: -1 }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
+      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
       uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() },
       uHotA: { value: new THREE.Color() }, uHotB: { value: new THREE.Color() }, uHotC: { value: new THREE.Color() },
     };
@@ -194,16 +211,22 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       PU.uCol.value.set(W.light ? '#1c1640' : '#ffffff');
       lmat.color.set(W.line); smat.color.set(W.light ? '#2b2470' : '#f0f6ff');
       const blend = W.light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      mat.depthWrite = !!W.light; lines.visible = signals.visible = !W.light;
       [mat, lmat, smat].forEach((m) => { m.blending = blend; m.needsUpdate = true; });
     };
     engine.current.applyWorld = applyWorld;
     applyWorld(world);
 
     let drag = false, lx = 0, ly = 0, vy = 0, vx = 0;
-    const down = (e) => { if (!interactive) return; drag = true; lx = e.clientX; ly = e.clientY; renderer.domElement.style.cursor = 'grabbing'; };
+    const down = (e) => {
+      if (!interactive || e.button) return;
+      const box = el.getBoundingClientRect();
+      if (e.clientY > box.bottom || e.clientX > document.documentElement.clientWidth) return;
+      if (e.target.closest?.('a,button,input,select,textarea,label,summary,h1,h2,h3,p,li,dl,img,table,header,nav,footer,[role=dialog],.surface,.s-panel')) return;
+      e.preventDefault(); drag = true; lx = e.clientX; ly = e.clientY; };
     const move = (e) => { if (drag) { vy = (e.clientX - lx) * 0.006; vx = (e.clientY - ly) * 0.004; lx = e.clientX; ly = e.clientY; } };
-    const up = () => { drag = false; if (interactive) renderer.domElement.style.cursor = 'grab'; };
-    renderer.domElement.addEventListener('pointerdown', down);
+    const up = () => { drag = false; };
+    window.addEventListener('pointerdown', down); window.addEventListener('pointercancel', up);
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
 
     let aspect = 1;
@@ -211,33 +234,37 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
       renderer.setSize(w, h, false); aspect = w / h; camera.aspect = aspect;
       camera.position.z = aspect < 1 ? 4.6 / Math.pow(aspect, 0.75) : 4.6;
-      camera.updateProjectionMatrix();
+      camera.updateProjectionMatrix(); U.uDist.value = camera.position.z;
       U.uScale.value = 26 * Math.min(1.3, Math.max(0.7, h / 760)) * (aspect < 1 ? 1.15 : 1);
     };
     const ro = new ResizeObserver(resize); ro.observe(el); resize();
 
     engine.current.snap = (v) => { Object.assign(cur, v); };
-    let raf = 0, last = performance.now(), visible = true;
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }, { threshold: 0 });
+    let raf = 0, last = performance.now(), visible = true, focusAmt = 0;
+    let ratio = dpr, slow = 0, frames = 0; // drops resolution on slower machines to keep motion fluid
+    const io = new IntersectionObserver((es) => { const e = es[es.length - 1]; visible = e.isIntersecting; if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }, { threshold: 0 });
     io.observe(el);
     const k = (rate, dt) => 1 - Math.exp(-rate * dt);
 
     function tick(now) {
       raf = 0; if (!visible || document.hidden) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const T = target.current;
-      const s = reduced ? 1 : k(4, dt), sf = reduced ? 1 : k(1.6, dt);
+      frames += 1;
+      if (frames > 30) { slow += dt; if (frames === 90) { if (slow / 60 > 0.024 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.75); renderer.setPixelRatio(ratio); U.uPixel.value = ratio; } frames = 0; slow = 0; } }
+      const T = target.current, step = dt * 60;
+      const s = reduced ? 1 : k(5.5, dt), sf = reduced ? 1 : k(1.6, dt);
       for (const key of ['atrophy', 'slice', 'sliceY', 'x', 'y', 'scale', 'tilt', 'opacity', 'spin']) cur[key] += (T[key] - cur[key]) * s;
       cur.form += (T.form - cur.form) * sf;
-      U.uFocus.value = T.focus;
+      if (T.focus >= 0) U.uFocus.value = T.focus;
+      focusAmt += ((T.focus >= 0 ? 1 : 0) - focusAmt) * s; U.uFocusAmt.value = focusAmt;
       if (!reduced) U.uTime.value += dt;
       U.uForm.value = cur.form; U.uAtrophy.value = cur.atrophy; U.uSlice.value = cur.slice; U.uSliceY.value = cur.sliceY; U.uOpacity.value = cur.opacity;
       PU.uA.value = cur.slice * cur.opacity; plane.position.y = cur.sliceY;
       const linkA = Math.pow(Math.max(0, cur.form - 0.6) / 0.4, 2) * cur.opacity * (1 - cur.slice * 0.7);
       lmat.opacity = linkA * (U.uLight.value ? 0.3 : 0.22); smat.opacity = linkA * 0.95;
 
-      if (!drag) { vy += ((reduced ? 0 : cur.spin) - vy) * 0.04; vx *= 0.9; }
-      brain.rotation.y += vy; brain.rotation.x = THREE.MathUtils.clamp(brain.rotation.x + vx + (cur.tilt - brain.rotation.x) * 0.02, -0.7, 0.9);
+      if (!drag) { const e = 1 - Math.pow(0.96, step); vy += ((reduced ? 0 : cur.spin) - vy) * e; vx *= Math.pow(0.9, step); }
+      brain.rotation.y += vy * (drag ? 1 : step); if (drag) vy *= 0.6; brain.rotation.x = THREE.MathUtils.clamp(brain.rotation.x + vx + (cur.tilt - brain.rotation.x) * 0.02, -0.7, 0.9);
       const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * aspect;
       holder.position.set(cur.x * halfW, cur.y, 0); holder.scale.setScalar(cur.scale * (aspect >= 1 ? Math.min(1, Math.max(0.62, aspect / 1.7)) : 1));
 
@@ -258,7 +285,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
 
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', vis);
-      renderer.domElement.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointerdown', down); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
       [geo, lgeo, sgeo, plane.geometry].forEach((g) => g.dispose()); [mat, lmat, smat, plane.material].forEach((m) => m.dispose());
       renderer.dispose(); renderer.domElement.remove();
     };

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, UserPlus, ChevronRight, Users, AlertTriangle, CheckCircle2, ShieldCheck, Check } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { http, isNetworkError, serverMessage } from '../lib/backend';
-import { PageHeader, Modal, StageTag, Empty, Notice } from '../components/ui';
+import { Hero, Modal, Note, Page, StageName } from '../components/ui';
 import { STAGES, stageMeta, normaliseStage } from '../lib/stages';
 import PatientHistory from '../components/PatientHistory';
-import { initials } from '../lib/hooks';
+import { useBrain } from '../lib/brain';
 
 const SAMPLE = [
   { id: 1, patient_uuid: 'P-98421', name: 'Eleanor Vance', dob: '1952-04-12', gender: 'Female', education_years: 16, status: 'Mild Dementia' },
@@ -74,137 +74,55 @@ export default function Patients() {
     } finally { setSaving(false); }
   };
 
+  const [look, setLook] = useState(null);
+  useBrain({ atrophy: look?.stage ? [0, 0.33, 0.66, 1][stageMeta(look.stage).i] : 0, spin: look ? 0.0045 : 0.002 });
   const chips = [['all', 'All'], ...STAGES.map((s) => [s, stageMeta(s).short]), ['none', 'No scan yet']];
 
-  const tones = ['', 'violet', 'green', 'amber', 'rose'];
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <PageHeader
-        badge="Encrypted patient registry" badgeIcon={ShieldCheck}
-        title="Patients"
-        subtitle={patients ? `${patients.length} people on record. Names and dates of birth are stored encrypted.` : 'Loading records…'}
-        actions={<button onClick={() => setOpen(true)} className="btn btn-primary"><UserPlus className="w-4 h-4" />Add patient</button>}
-      />
-
-      {offline && <Notice tone="warn" icon={AlertTriangle}>The server is unreachable. You're seeing sample patients, and new ones are kept in this browser only.</Notice>}
-
-      <section className="flex lg:grid lg:grid-cols-5 gap-3 overflow-x-auto -mx-4 px-4 pb-1 lg:mx-0 lg:px-0 lg:overflow-visible" aria-label="Filter by latest stage">
-        {chips.map(([k, l], i) => {
-          const on = filter === k;
-          const hex = k === 'all' ? '#3b82f6' : k === 'none' ? '#94a3b8' : stageMeta(k).hex;
-          return (
-            <button key={k} onClick={() => setFilter(k)} aria-pressed={on}
-              className={`glass !rounded-2xl p-4 text-left cursor-pointer transition-all shrink-0 min-w-[8.5rem] lg:min-w-0 ${on ? '!border-blue-500 shadow-[0_14px_30px_-16px_rgba(37,99,235,.9)]' : 'hover:-translate-y-0.5'}`}>
-              <span className="flex items-center justify-between">
-                <span className="text-sm font-medium text-muted flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ background: hex }} />{l}</span>
-                {on && <Check className="w-4 h-4 text-primary" />}
-              </span>
-              <span className="block mt-2 font-display text-[1.8rem] font-bold leading-none text-ink tnum">{counts[k] ?? 0}</span>
-            </button>
-          );
-        })}
-      </section>
-
-      <section className="glass overflow-hidden" aria-label="Patient list">
-        <div className="p-4 sm:p-5 border-b border-[var(--line)] flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <div className="relative sm:w-80">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" aria-hidden="true" />
-            <label htmlFor="psearch" className="sr-only">Search patients</label>
-            <input id="psearch" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or ID" className="field !pl-10" />
-          </div>
-          <p className="text-sm text-muted">{shown.length} shown</p>
+    <>
+      <Hero title={patients ? `${patients.length} ${patients.length === 1 ? 'person' : 'people'} in your care.` : 'Your patients.'} actions={<button onClick={() => setOpen(true)} className="s-btn s-btn-main">Add a patient</button>}>
+        Open anyone to see their memory scores and scans over time.
+      </Hero>
+      <Page className="py-8">
+        {offline && <Note tone="warn" className="mb-8">The server is unreachable. You're seeing sample patients, and new ones stay in this browser.</Note>}
+        <div className="flex flex-col xl:flex-row xl:items-center gap-5 justify-between">
+          <div className="relative xl:w-96"><Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-dim pointer-events-none" aria-hidden="true" /><label htmlFor="psearch" className="sr-only">Search patients</label><input id="psearch" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find someone by name or ID" className="field !pl-12 !rounded-full" /></div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by latest stage">{chips.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className="s-chip">{l}<span className="tnum opacity-75">{counts[k] ?? 0}</span></button>)}</div>
         </div>
-        {!patients ? (
-          <div className="p-5 space-y-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-14 rounded-xl bg-slate-400/15 animate-pulse" />)}</div>
-        ) : shown.length === 0 ? (
-          rows.length === 0
-            ? <Empty icon={Users} title="No patients yet" action={<button onClick={() => setOpen(true)} className="btn btn-primary">Add the first patient</button>}>Add a patient to keep their scans and memory tests together.</Empty>
-            : <Empty icon={Search} title="No matches">Try another name, or clear the filter.</Empty>
-        ) : (
-          <>
-            <table className="w-full text-[0.94rem] hidden md:table">
-              <thead>
-                <tr className="text-left text-xs font-semibold text-muted bg-blue-500/5">
-                  <th scope="col" className="px-6 py-3">Patient</th>
-                  <th scope="col" className="px-3 py-3 text-right">Age</th>
-                  <th scope="col" className="px-3 py-3">Sex</th>
-                  <th scope="col" className="px-3 py-3 text-right">Education</th>
-                  <th scope="col" className="px-3 py-3">Latest estimate</th>
-                  <th scope="col" className="px-6 py-3"><span className="sr-only">Open</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((p, i) => (
-                  <tr key={p.id || p.patient_uuid} onClick={() => setHistoryFor(p)} className="border-t border-[var(--line)] hover:bg-blue-500/5 cursor-pointer">
-                    <td className="px-6 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className={`icon-tile !w-10 !h-10 !rounded-xl text-xs font-bold ${tones[i % tones.length]}`}>{initials(p.name)}</span>
-                        <div className="min-w-0"><p className="font-semibold text-ink truncate">{p.name}</p><p className="text-xs text-muted tnum">{p.patient_uuid?.slice(0, 13)}</p></div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5 text-right tnum text-ink-2">{p.age ?? '–'}</td>
-                    <td className="px-3 py-3.5 text-ink-2">{p.gender || '–'}</td>
-                    <td className="px-3 py-3.5 text-right tnum text-ink-2">{p.education_years != null ? `${p.education_years} yrs` : '–'}</td>
-                    <td className="px-3 py-3.5">{p.stage ? <StageTag stage={p.stage} size="sm" /> : <span className="text-sm text-muted">{p.assessment_count ? `${p.assessment_count} assessment${p.assessment_count > 1 ? 's' : ''}` : 'No scan yet'}</span>}</td>
-                    <td className="px-6 py-3.5 text-right">
-                      <button onClick={(e) => { e.stopPropagation(); setHistoryFor(p); }} className="btn btn-quiet btn-sm" aria-label={`Open records for ${p.name}`}>Records<ChevronRight className="w-4 h-4" /></button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ul className="md:hidden p-2">
-              {shown.map((p, i) => (
+        <section className="mt-8" aria-label="Patient list">
+          {!patients ? <div className="h-80 rounded-3xl bg-line animate-pulse" /> : shown.length === 0 ? (
+            <p className="lede py-10">{rows.length ? 'Nobody matches. Try another name or clear the filter.' : 'Nobody here yet. Add a patient to keep their scans and memory tests together.'}</p>
+          ) : (
+            <ul className="rows">
+              {shown.map((p) => (
                 <li key={p.id || p.patient_uuid}>
-                  <button onClick={() => setHistoryFor(p)} className="w-full text-left px-3 py-3 flex items-center gap-3 rounded-xl cursor-pointer hover:bg-blue-500/5">
-                    <span className={`icon-tile !w-10 !h-10 !rounded-xl text-xs font-bold ${tones[i % tones.length]}`}>{initials(p.name)}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-ink truncate">{p.name}</p>
-                      <p className="text-xs text-muted">{[p.age != null && `${p.age} yrs`, p.gender].filter(Boolean).join(' · ')}</p>
-                    </div>
-                    {p.stage ? <StageTag stage={p.stage} size="sm" /> : <span className="text-xs text-muted">No scan</span>}
-                    <ChevronRight className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+                  <button onClick={() => setHistoryFor(p)} onMouseEnter={() => setLook(p)} onMouseLeave={() => setLook(null)} onFocus={() => setLook(p)} onBlur={() => setLook(null)} aria-label={`Open records for ${p.name}`}
+                    className="group w-full text-left py-6 grid grid-cols-[1fr_auto] md:grid-cols-[1.5fr_1fr_1fr_auto] items-center gap-x-8 transition-[padding] hover:pl-3">
+                    <span className="min-w-0"><span className="block text-xl sm:text-2xl font-semibold tracking-tight truncate">{p.name}</span><span className="text-dim md:hidden">{[p.age, p.gender?.toLowerCase()].filter(Boolean).join(', ')}</span></span>
+                    <span className="hidden md:block text-dim">{[p.age != null && `${p.age} years`, p.gender?.toLowerCase()].filter(Boolean).join(', ')}</span>
+                    <span>{p.stage ? <StageName stage={p.stage} className="font-semibold" /> : <span className="text-dim">{p.assessment_count ? `${p.assessment_count} assessment${p.assessment_count > 1 ? 's' : ''}` : 'No scan yet'}</span>}</span>
+                    <ArrowRight className="hidden md:block w-6 h-6 text-dim transition-transform group-hover:translate-x-2" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
-          </>
-        )}
-      </section>
+          )}
+        </section>
+      </Page>
 
       {historyFor && <PatientHistory patient={historyFor} scans={scans} onClose={() => setHistoryFor(null)} />}
-
       <Modal open={open} onClose={closeForm} title="Add a patient" width="max-w-md">
-        <form onSubmit={enrol} className="space-y-4">
-          <div>
-            <label htmlFor="np-name" className="label">Full name</label>
-            <input id="np-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="field" autoComplete="off" />
+        <form onSubmit={enrol} className="space-y-5">
+          <div><label htmlFor="np-name" className="label">Full name</label><input id="np-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="field" autoComplete="off" /></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><label htmlFor="np-dob" className="label">Date of birth</label><input id="np-dob" type="date" required max={new Date().toISOString().slice(0, 10)} value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="field" /></div>
+            <div><label htmlFor="np-sex" className="label">Sex</label><select id="np-sex" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="field"><option>Female</option><option>Male</option><option>Other</option></select></div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="np-dob" className="label">Date of birth</label>
-              <input id="np-dob" type="date" required max={new Date().toISOString().slice(0, 10)} value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="field" />
-            </div>
-            <div>
-              <label htmlFor="np-sex" className="label">Sex</label>
-              <select id="np-sex" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="field">
-                <option>Female</option><option>Male</option><option>Other</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label htmlFor="np-edu" className="label">Years of education</label>
-            <input id="np-edu" type="number" inputMode="numeric" min="0" max="30" required value={form.education_years} onChange={(e) => setForm({ ...form, education_years: e.target.value })} className="field tnum" />
-            <p className="text-xs text-muted mt-1.5">Used to interpret memory test scores.</p>
-          </div>
-          {err && <Notice tone="error" icon={AlertTriangle}>{err}</Notice>}
-          {ok && <Notice tone="ok" icon={CheckCircle2}>{ok}</Notice>}
-          <div className="flex gap-2 pt-1">
-            <button type="button" onClick={closeForm} className="btn btn-quiet flex-1">Cancel</button>
-            <button type="submit" disabled={saving} className="btn btn-primary flex-1">{saving ? 'Adding…' : 'Add patient'}</button>
-          </div>
+          <div><label htmlFor="np-edu" className="label">Years of education, used to read memory scores</label><input id="np-edu" type="number" inputMode="numeric" min="0" max="30" required value={form.education_years} onChange={(e) => setForm({ ...form, education_years: e.target.value })} className="field tnum" /></div>
+          {err && <Note tone="error">{err}</Note>}{ok && <Note tone="ok">{ok}</Note>}
+          <button type="submit" disabled={saving} className="s-btn s-btn-main w-full">{saving ? 'Adding…' : 'Add patient'}</button>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

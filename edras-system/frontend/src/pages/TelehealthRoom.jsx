@@ -1,292 +1,86 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Video, VideoOff, Mic, MicOff, PhoneOff, Monitor, ShieldCheck, 
-  MessageSquare, User, Brain, FileText, CheckCircle2, Clock, Camera, AlertCircle
-} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
+import { H2, Note, Page } from '../components/ui';
+import Reveal from '../components/Reveal';
+import { useBrain } from '../lib/brain';
+import { useLocalState } from '../lib/hooks';
 
-export default function TelehealthRoom({ theme, user, setActiveTab }) {
-  const [isVideoOn, setIsVideoOn] = useState(true);
-  const [isMicOn, setIsMicOn] = useState(true);
-  const [isCallActive, setIsCallActive] = useState(true);
-  const [hasMediaPermission, setHasMediaPermission] = useState(false);
-  const [permissionError, setPermissionError] = useState('');
-  const [seconds, setSeconds] = useState(252);
+const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-  const localVideoRef = useRef(null);
-  const isPatientUser = user?.role === 'patient';
-  // Signed consultation notes are kept in this browser (the backend has no notes endpoint).
-  const [savedNotes, setSavedNotes] = useState(() => { try { return JSON.parse(localStorage.getItem('edras_consult_notes') || '[]'); } catch { return []; } });
-  const saveConsultation = () => {
-    const text = (clinicalNotes || '').trim();
-    if (!text) return;
-    const next = [{ at: new Date().toISOString(), by: user?.full_name || 'Clinician', text, duration: seconds }, ...savedNotes].slice(0, 50);
-    setSavedNotes(next);
-    try { localStorage.setItem('edras_consult_notes', JSON.stringify(next)); } catch { /* storage full */ }
-  };
-  const peer = isPatientUser ? { name: 'Dr. Alex Mercer, MD', role: 'Chief Neuro-Consultant', initial: 'D' } : { name: 'Eleanor Vance', role: 'Patient · 74 yrs', initial: 'E' };
-  const mediaStreamRef = useRef(null);
+export default function TelehealthRoom({ user }) {
+  const isPatient = user?.role === 'patient';
+  const peer = isPatient ? 'your clinician' : 'your patient';
+  const [stage, setStage] = useState('lobby'); // lobby | room | ended
+  const [ready, setReady] = useState(false);
+  const [cam, setCam] = useState(true);
+  const [mic, setMic] = useState(true);
+  const [err, setErr] = useState('');
+  const [secs, setSecs] = useState(0);
+  const [level, setLevel] = useState(0);
+  const video = useRef(null), stream = useRef(null), meter = useRef(null);
+  const [draft, setDraft] = useState('');
+  const [saved, setSaved] = useLocalState(`edras_consult_notes_${user?.username || 'me'}`, []);
+  useBrain({ opacity: 0 }, { opacity: 0 });
 
-  const [clinicalNotes, setClinicalNotes] = useState('Patient exhibits mild cognitive fatigue. MMSE 25/30. MRI indicates stable hippocampal volume. Recommend 6-month follow up.');
+  const stop = useCallback(() => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; cancelAnimationFrame(meter.current?.raf); meter.current?.ctx.close(); meter.current = null; setLevel(0); setReady(false); }, []);
+  useEffect(() => stop, [stop]);
+  useEffect(() => { if (stage !== 'room') return undefined; const t = setInterval(() => setSecs((s) => s + 1), 1000); return () => clearInterval(t); }, [stage]);
+  useEffect(() => { if (video.current && stream.current) video.current.srcObject = stream.current; }, [ready, cam, stage]);
 
-  // Timer
-  useEffect(() => {
-    let timer;
-    if (isCallActive) {
-      timer = setInterval(() => setSeconds(s => s + 1), 1000);
-    }
-    return () => clearInterval(timer);
-  }, [isCallActive]);
-
-  // WebRTC UserMedia Access (Camera + Mic)
-  const startCameraAndMic = async () => {
+  // The camera turns on only when asked, never by just opening the page.
+  const enable = async () => {
+    setErr('');
     try {
-      setPermissionError('');
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } }, 
-        audio: true 
-      });
-      
-      mediaStreamRef.current = stream;
-      setHasMediaPermission(true);
-
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = stream;
-      }
-    } catch (err) {
-      console.warn('Camera/Mic Access Note:', err.message);
-      setPermissionError('Camera or Microphone access was restricted by browser. Click "Enable Camera & Mic" to authorize.');
-    }
+      const s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 } }, audio: true });
+      stream.current = s; setReady(true); setCam(true); setMic(true);
+      const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 256; ctx.createMediaStreamSource(s).connect(an);
+      const buf = new Uint8Array(an.frequencyBinCount), m = { ctx, raf: 0 }; meter.current = m;
+      const tick = () => { an.getByteFrequencyData(buf); setLevel(Math.min(1, buf.reduce((a, b) => a + b, 0) / buf.length / 70)); m.raf = requestAnimationFrame(tick); }; tick();
+    } catch { setErr('The browser blocked the camera or microphone. Allow both from the icon in the address bar, then try again.'); }
   };
-
-  useEffect(() => {
-    if (isCallActive) {
-      startCameraAndMic();
-    }
-
-    return () => {
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-      }
-    };
-  }, [isCallActive]);
-
-  // Attach the stream whenever the self-view <video> (re)mounts. Before, it was assigned
-  // before the element existed, so the self-view stayed black.
-  useEffect(() => {
-    if (localVideoRef.current && mediaStreamRef.current) localVideoRef.current.srcObject = mediaStreamRef.current;
-  }, [hasMediaPermission, isVideoOn, isCallActive]);
-
-  // Toggle Video Track
-  const toggleVideo = () => {
-    if (mediaStreamRef.current) {
-      const videoTrack = mediaStreamRef.current.getVideoTracks()[0];
-      if (videoTrack) {
-        videoTrack.enabled = !isVideoOn;
-      }
-    }
-    setIsVideoOn(!isVideoOn);
+  const toggle = (kind) => {
+    const on = kind === 'video' ? !cam : !mic;
+    stream.current?.getTracks().filter((t) => t.kind === kind).forEach((t) => { t.enabled = on; });
+    if (kind === 'video') setCam(on); else setMic(on);
   };
+  const saveNote = () => { const text = draft.trim(); if (!text) return; setSaved((l) => [{ at: new Date().toISOString(), text }, ...l].slice(0, 50)); setDraft(''); };
 
-  // Toggle Mic Track
-  const toggleMic = () => {
-    if (mediaStreamRef.current) {
-      const audioTrack = mediaStreamRef.current.getAudioTracks()[0];
-      if (audioTrack) {
-        audioTrack.enabled = !isMicOn;
-      }
-    }
-    setIsMicOn(!isMicOn);
-  };
-
-  const formatTime = (totalSec) => {
-    const mins = Math.floor(totalSec / 60);
-    const secs = totalSec % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
+  const title = { lobby: 'Ready to talk?', room: 'You’re in the room.', ended: 'Visit ended.' }[stage];
+  const round = 'w-14 h-14 rounded-full grid place-items-center';
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
-      
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <Page className="pt-10 lg:pt-16">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div><Reveal key={stage} as="h1" className="display text-[2.9rem] sm:text-[4.2rem]" text={title} />
+          <p className="lede mt-4">{stage === 'lobby' ? 'Check your camera and microphone first. Nothing turns on until you say so.' : stage === 'room' ? `Waiting for ${peer} to join.` : `You were in the room for ${clock(secs)}.`}</p></div>
+        {stage === 'room' && <p className="display text-[2.6rem] tnum" aria-label="Time in room">{clock(secs)}</p>}
+      </div>
+
+      <div className="mt-10 grid lg:grid-cols-[1.7fr_1fr] gap-8 lg:gap-12 items-start">
         <div>
-          <div className="flex items-center space-x-2 mb-1">
-            <span className="px-3 py-1 text-xs font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-full flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" /> HIPAA ENCRYPTED TELEHEALTH SESSION
-            </span>
+          <div className="relative rounded-[2rem] overflow-hidden bg-black aspect-video grid place-items-center text-white">
+            {ready && cam ? <video ref={video} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover -scale-x-100" aria-label="Your camera" />
+              : <div className="text-center px-6">{ready ? <p className="text-white/75">Your camera is off</p> : stage === 'ended' ? <button onClick={() => { setSecs(0); setStage('lobby'); }} className="s-btn bg-white text-black">Back to the lobby</button> : <button onClick={enable} className="s-btn bg-white text-black"><Video className="w-5 h-5" />Turn on camera and mic</button>}</div>}
+            {ready && (
+              <div className="absolute bottom-5 inset-x-0 flex justify-center gap-3">
+                <button onClick={() => toggle('audio')} aria-label={mic ? 'Mute microphone' : 'Unmute microphone'} className={`${round} ${mic ? 'bg-black/70 text-white' : 'bg-white text-black'}`} style={mic ? { boxShadow: `0 0 0 ${2 + level * 12}px color-mix(in srgb, var(--w-a) 45%, transparent)` } : {}}>{mic ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}</button>
+                <button onClick={() => toggle('video')} aria-label={cam ? 'Turn camera off' : 'Turn camera on'} className={`${round} ${cam ? 'bg-black/70 text-white' : 'bg-white text-black'}`}>{cam ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}</button>
+                {stage === 'room' && <button onClick={() => { stop(); setStage('ended'); }} aria-label="Leave the room" className={`${round} bg-[#d3224a] text-white`}><PhoneOff className="w-5 h-5" /></button>}
+              </div>
+            )}
           </div>
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Live WebRTC Video & Voice Call Room</h1>
+          {err && <Note tone="error" className="mt-4">{err}</Note>}
+          {stage === 'lobby' && <button onClick={() => setStage('room')} disabled={!ready} className="s-btn s-btn-main mt-6">Enter the room</button>}
+          <Note className="mt-6">This is a prototype. You can test your camera, sound and notes, but the live link to the other person isn't built yet, so nobody will join.</Note>
         </div>
 
-        <div className="flex items-center space-x-3">
-          <div className="px-4 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 flex items-center space-x-2">
-            <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span className="text-sm font-black font-mono text-slate-900 dark:text-white">{formatTime(seconds)}</span>
-          </div>
-          <button
-            onClick={() => setActiveTab('subscriptions')}
-            className="px-4 py-2 rounded-2xl btn-soft-secondary text-xs font-bold"
-          >
-            Subscription Credits
-          </button>
-        </div>
+        <section>
+          <H2>{isPatient ? 'Questions to ask' : 'Visit notes'}</H2>
+          <textarea aria-label={isPatient ? 'Questions to ask' : 'Visit notes'} rows={7} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={isPatient ? 'Write down what you want to ask, so you don’t forget.' : 'What did you see, and what happens next?'} className="field mt-6 leading-relaxed !rounded-[1.5rem] !p-5" />
+          <button onClick={saveNote} disabled={!draft.trim()} className="s-btn s-btn-line s-btn-sm mt-3">Save note</button>
+          <p className="mt-3 text-sm text-dim">Notes stay in this browser.</p>
+          {saved.length > 0 && <ul className="mt-7 rows">{saved.slice(0, 5).map((n) => <li key={n.at} className="py-4"><p className="whitespace-pre-line">{n.text}</p><p className="mt-1 text-sm text-dim">{new Date(n.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p></li>)}</ul>}
+        </section>
       </div>
-
-      {permissionError && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{permissionError}</span>
-          </div>
-          <button
-            onClick={startCameraAndMic}
-            className="btn btn-primary btn-sm shrink-0"
-          >
-            Authorize Camera & Mic Access
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* Main Video Call Screen (8 cols) */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="med-panel rounded-3xl border border-sky-200/80 dark:border-slate-800 overflow-hidden relative min-h-[480px] bg-slate-950 flex flex-col justify-between p-6 shadow-2xl">
-            
-            {/* Top Bar Overlay inside Video */}
-            <div className="flex items-center justify-between z-10">
-              <div className="flex items-center space-x-2 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-slate-800">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                <span className="text-xs font-extrabold text-white">Live Call: Dr. Alex Mercer & {user?.full_name || 'Patient'}</span>
-              </div>
-              <span className="text-xs font-mono text-cyan-400 bg-slate-900/80 px-3 py-1.5 rounded-2xl border border-slate-800 font-bold">
-                {hasMediaPermission ? 'WebRTC Live Stream' : 'Camera Ready'}
-              </span>
-            </div>
-
-            {/* Main Video View Elements */}
-            {isCallActive ? (
-              <div className="absolute inset-0 overflow-hidden flex items-center justify-center bg-slate-950">
-                {/* Remote participant: no peer stream exists in this build, so show their card
-                    (previously this tile mirrored YOUR own camera as if it were the doctor). */}
-                {(
-                  <div className="text-center space-y-3">
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-sky-500 to-cyan-500 flex items-center justify-center text-white text-3xl font-black mx-auto shadow-2xl animate-pulse">
-                      {peer.initial}
-                    </div>
-                    <h3 className="text-lg font-black text-white">{peer.name}</h3>
-                    <p className="text-xs text-cyan-400 font-mono font-extrabold uppercase">{peer.role} • Waiting for their video</p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-white">
-                <p className="text-sm font-extrabold text-slate-400">Telehealth Session Ended.</p>
-              </div>
-            )}
-
-            {/* PIP Local Camera Preview (Bottom-Right Overlay) */}
-            {isCallActive && (
-              <div className="absolute bottom-20 right-6 w-44 h-32 rounded-2xl bg-slate-900 border-2 border-cyan-500/80 overflow-hidden shadow-2xl z-20 flex items-center justify-center">
-                {hasMediaPermission && isVideoOn ? (
-                  <video
-                    ref={localVideoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover scale-x-[-1]"
-                  />
-                ) : (
-                  <div className="text-center">
-                    <div className="w-10 h-10 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs mx-auto mb-1">
-                      {user?.full_name ? user.full_name.charAt(0) : 'U'}
-                    </div>
-                    <span className="text-[10px] text-slate-300 font-bold">You (Self View)</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Bottom Call Controls Bar */}
-            <div className="z-20 flex items-center justify-center space-x-4 bg-slate-900/90 backdrop-blur-md py-3 px-6 rounded-3xl border border-slate-800 max-w-md mx-auto">
-              <button
-                onClick={toggleMic}
-                className={`p-3.5 rounded-2xl cursor-pointer transition-all ${
-                  isMicOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-500/20 text-red-400 border border-red-500/40'
-                }`}
-                title={isMicOn ? 'Mute Microphone' : 'Unmute Microphone'}
-              >
-                {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
-              </button>
-
-              <button
-                onClick={toggleVideo}
-                className={`p-3.5 rounded-2xl cursor-pointer transition-all ${
-                  isVideoOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-500/20 text-red-400 border border-red-500/40'
-                }`}
-                title={isVideoOn ? 'Turn Off Camera' : 'Turn On Camera'}
-              >
-                {isVideoOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
-              </button>
-
-              <button
-                onClick={startCameraAndMic}
-                className="p-3.5 rounded-2xl bg-cyan-600/20 text-cyan-400 border border-cyan-500/40 hover:bg-cyan-600/30 cursor-pointer transition-all"
-                title="Enable / Switch WebRTC Camera & Mic"
-              >
-                <Camera className="w-5 h-5" />
-              </button>
-
-              <button
-                onClick={() => setIsCallActive(!isCallActive)}
-                className="p-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white cursor-pointer transition-all shadow-lg shadow-red-600/30"
-                title="End Telehealth Call"
-              >
-                <PhoneOff className="w-5 h-5" />
-              </button>
-            </div>
-
-          </div>
-        </div>
-
-        {/* Doctor Diagnostic Notes Drawer (4 cols) */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="med-panel p-6 rounded-3xl border border-sky-200/80 dark:border-slate-800 space-y-4">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <FileText className="w-4 h-4 text-cyan-600 dark:text-cyan-400" /> In-Call Clinical Diagnostic Notes
-            </h3>
-
-            <textarea
-              aria-label="Consultation notes"
-              rows="8"
-              value={clinicalNotes}
-              onChange={(e) => setClinicalNotes(e.target.value)}
-              className="w-full bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 rounded-2xl p-4 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-medium leading-relaxed"
-            />
-
-            <button
-              onClick={saveConsultation}
-              className="w-full py-3 rounded-2xl btn-soft-primary font-extrabold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Save & Sign Consultation Record</span>
-            </button>
-            {savedNotes.length > 0 && (
-              <div className="space-y-2" aria-live="polite">
-                <p className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Signed records</p>
-                {savedNotes.slice(0, 3).map((n) => (
-                  <div key={n.at} className="p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-900/80 border border-sky-200/60 dark:border-slate-800 text-[11px]">
-                    <p className="font-bold text-slate-900 dark:text-white">{new Date(n.at).toLocaleString()} · {n.by}</p>
-                    <p className="text-slate-600 dark:text-slate-400 line-clamp-2">{n.text}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-      </div>
-
-    </div>
+    </Page>
   );
 }

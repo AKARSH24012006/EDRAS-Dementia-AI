@@ -1,201 +1,130 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
-import {
-  LayoutDashboard, ScanLine, Users, Puzzle, Leaf, MessageCircle, Video, CreditCard, HeartHandshake,
-  Sun, Moon, LogOut, UserRound, MoreHorizontal, X, ChevronDown,
-} from 'lucide-react';
-import Logo from './Logo';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { NavLink, Link, useLocation } from 'react-router-dom';
+import { LayoutDashboard, ScanLine, Users, Puzzle, Leaf, MessageCircle, Video, CreditCard, House, LogOut, UserRound, MoreHorizontal, X } from 'lucide-react';
+import { LogoMark } from './Logo';
+import { WorldPicker } from './ui';
+import { BrainContext } from '../lib/brain';
 import { useBackendMode } from '../lib/backend';
 import { initials } from '../lib/hooks';
 
+const BrainStage = lazy(() => import('./BrainStage'));
+
 const DOCTOR = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, main: true },
-  { id: 'scan-analysis', label: 'MRI Scans', icon: ScanLine, main: true },
-  { id: 'patients', label: 'Patients', icon: Users, main: true },
-  { id: 'brain-gym', label: 'Brain Gym', icon: Puzzle, main: true },
-  { id: 'risk-plan', label: 'Risk Plan', icon: Leaf, main: true },
+  { id: 'dashboard', label: 'Today', icon: LayoutDashboard },
+  { id: 'scan-analysis', label: 'Scan', icon: ScanLine },
+  { id: 'patients', label: 'Patients', icon: Users },
   { id: 'ai-chatbot', label: 'Assistant', icon: MessageCircle },
+  { id: 'brain-gym', label: 'Brain Gym', icon: Puzzle },
+  { id: 'risk-plan', label: 'Risk Plan', icon: Leaf },
   { id: 'telehealth', label: 'Telehealth', icon: Video },
   { id: 'subscriptions', label: 'Plans', icon: CreditCard },
 ];
 const PATIENT = [
-  { id: 'patient-space', label: 'My Space', icon: HeartHandshake, main: true },
-  { id: 'brain-gym', label: 'Brain Gym', icon: Puzzle, main: true },
-  { id: 'risk-plan', label: 'Risk Plan', icon: Leaf, main: true },
-  { id: 'ai-chatbot', label: 'Assistant', icon: MessageCircle, main: true },
-  { id: 'telehealth', label: 'Telehealth', icon: Video, main: true },
+  { id: 'patient-space', label: 'My Space', icon: House },
+  { id: 'brain-gym', label: 'Brain Gym', icon: Puzzle },
+  { id: 'risk-plan', label: 'Risk Plan', icon: Leaf },
+  { id: 'ai-chatbot', label: 'Assistant', icon: MessageCircle },
+  { id: 'telehealth', label: 'Telehealth', icon: Video },
   { id: 'subscriptions', label: 'Plans', icon: CreditCard },
 ];
-const MOBILE = { doctor: ['dashboard', 'scan-analysis', 'patients', 'ai-chatbot'], patient: ['patient-space', 'brain-gym', 'ai-chatbot', 'telehealth'] };
-
 export const allItems = (isPatient) => (isPatient ? PATIENT : DOCTOR);
 
-export function BackendStatus({ compact = false, light = false }) {
-  const mode = useBackendMode();
-  const map = {
-    live: ['bg-emerald-400', 'AI live', 'Results come from the trained model on the EDRAS server.'],
-    waking: ['bg-amber-400', 'Waking AI', 'The free server sleeps when idle and takes about a minute to start.'],
-    checking: ['bg-amber-400', 'Connecting', 'Looking for the EDRAS server.'],
-    demo: ['bg-slate-400', 'Demo mode', 'The server is unreachable. Data stays in this browser and scan results are rough estimates.'],
-  }[mode];
-  return (
-    <span title={map[2]} role="status"
-      className={`inline-flex items-center gap-2 rounded-full text-xs font-semibold ${compact ? 'p-1.5' : 'px-3 py-1.5'} ${light ? 'bg-white/8 text-white/85 border border-white/12' : 'bg-[var(--glass-strong)] text-ink-2 border border-[var(--line)]'}`}>
-      <span className={`w-2 h-2 rounded-full ${map[0]} ${mode === 'live' ? 'live-dot' : mode === 'demo' ? '' : 'animate-pulse'}`} aria-hidden="true" />
-      <span className={compact ? 'sr-only' : ''}>{map[1]}</span>
-    </span>
-  );
+const STATUS = {
+  live: ['var(--ok)', 'Model online', 'Results come from the trained model on the EDRAS server.'],
+  waking: ['var(--st1)', 'Server waking up', 'The free server sleeps when idle and takes about a minute to start.'],
+  checking: ['var(--st1)', 'Connecting', 'Looking for the EDRAS server.'],
+  demo: ['var(--w-dim)', 'Demo mode', 'The server is unreachable. Data stays in this browser and scan results are rough estimates.'],
+};
+export function BackendStatus() {
+  const [c, label, tip] = STATUS[useBackendMode()];
+  return <span role="status" title={tip} className="inline-flex items-center gap-2 text-sm text-dim"><span className="w-2 h-2 rounded-full" style={{ background: c }} aria-hidden="true" />{label}</span>;
 }
 
-const pill = ({ isActive }) =>
-  `relative flex items-center gap-2 px-3.5 min-h-10 rounded-xl text-[0.86rem] font-semibold whitespace-nowrap transition-all ${isActive
-    ? 'text-white bg-gradient-to-r from-cyan-600 via-blue-600 to-violet-600 shadow-[0_8px_20px_-10px_rgba(37,99,235,.9)]'
-    : 'text-ink-2 hover:text-ink hover:bg-blue-500/8'}`;
-
-function useDismiss(open, setOpen) {
+function AccountMenu({ user, world, setWorld, onOpenProfile, onLogout }) {
+  const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
-    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
     const esc = (e) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('pointerdown', close); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
-  }, [open, setOpen]);
-  return ref;
-}
-
-function MoreMenu({ items }) {
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, setOpen);
-  if (!items.length) return null;
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const row = 'w-full flex items-center gap-3 px-3 min-h-12 rounded-2xl text-left hover:bg-line';
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex items-center gap-1.5 px-3.5 min-h-10 rounded-xl text-[0.86rem] font-semibold text-ink-2 hover:text-ink hover:bg-blue-500/8 cursor-pointer">
-        More<ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Account menu" className="block rounded-full">
+        {user?.profile_pic ? <img src={user.profile_pic} alt="" className="w-11 h-11 rounded-full object-cover" />
+          : <span className="w-11 h-11 rounded-full bg-ink text-[var(--w-btn-ink)] grid place-items-center text-sm font-bold">{initials(user?.full_name)}</span>}
       </button>
       {open && (
-        <div role="menu" className="absolute left-0 mt-2 w-52 glass !bg-[var(--glass-strong)] p-1.5 z-50 rise">
-          {items.map(({ id, label, icon: Icon }) => (
-            <NavLink key={id} role="menuitem" to={`/app/${id}`} onClick={() => setOpen(false)}
-              className={({ isActive }) => `flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-sm ${isActive ? 'bg-blue-500/10 text-primary font-semibold' : 'text-ink hover:bg-blue-500/8'}`}>
-              <Icon className="w-4 h-4" />{label}
-            </NavLink>
-          ))}
+        <div className="absolute right-0 mt-3 w-72 bg-solid border border-[var(--w-panel-bd)] rounded-[1.75rem] p-2.5 z-50 rise shadow-2xl">
+          <div className="px-3 pt-2 pb-3"><p className="font-semibold truncate">{user?.full_name}</p><p className="text-sm text-dim truncate">{user?.role === 'patient' ? 'Patient account' : 'Clinician account'}</p></div>
+          <button onClick={() => { setOpen(false); onOpenProfile(); }} className={row}><UserRound className="w-4 h-4" />Edit profile</button>
+          <button onClick={onLogout} className={row}><LogOut className="w-4 h-4" />Sign out</button>
+          <div className="mt-2 px-3 pt-3 pb-1 border-t border-line flex items-center justify-between"><span className="text-sm text-dim">Colours</span><WorldPicker world={world} setWorld={setWorld} /></div>
+          <div className="px-3 pb-2 pt-1"><BackendStatus /></div>
         </div>
       )}
     </div>
   );
 }
 
-function ProfileMenu({ user, onOpenProfile, onLogout }) {
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, setOpen);
-  return (
-    <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label="Account menu"
-        className="flex items-center gap-2.5 rounded-xl pl-1 pr-1 sm:pr-3 min-h-11 bg-[var(--glass-strong)] border border-[var(--line)] hover:border-blue-400/60 cursor-pointer transition-colors">
-        {user?.profile_pic
-          ? <img src={user.profile_pic} alt="" className="w-9 h-9 rounded-lg object-cover" />
-          : <span className="w-9 h-9 rounded-lg grad-bg text-white grid place-items-center text-xs font-bold">{initials(user?.full_name)}</span>}
-        <span className="hidden sm:block text-left leading-tight">
-          <span className="block text-sm font-semibold text-ink max-w-[9rem] truncate">{user?.full_name}</span>
-          <span className="block text-[0.7rem] text-muted">{user?.role === 'patient' ? 'Patient' : 'Clinician'}</span>
-        </span>
-      </button>
-      {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-60 glass !bg-[var(--glass-strong)] p-1.5 z-50 rise">
-          <div className="px-3 py-2.5 border-b border-[var(--line)] mb-1">
-            <p className="text-sm font-semibold text-ink truncate">{user?.full_name}</p>
-            <p className="text-xs text-muted truncate">{user?.email || user?.username}</p>
-          </div>
-          <button role="menuitem" onClick={() => { setOpen(false); onOpenProfile(); }} className="w-full flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-sm text-ink hover:bg-blue-500/8 cursor-pointer"><UserRound className="w-4 h-4" />Edit profile</button>
-          <button role="menuitem" onClick={onLogout} className="w-full flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-sm text-ink hover:bg-blue-500/8 cursor-pointer"><LogOut className="w-4 h-4" />Sign out</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function Shell({ user, theme, toggleTheme, onLogout, onOpenProfile, children }) {
+export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, children }) {
   const isPatient = user?.role === 'patient';
   const items = allItems(isPatient);
-  const main = items.filter((i) => i.main);
-  const more = items.filter((i) => !i.main);
-  const mobile = MOBILE[isPatient ? 'patient' : 'doctor'].map((id) => items.find((i) => i.id === id));
   const [sheet, setSheet] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const home = isPatient ? '/app/patient-space' : '/app/dashboard';
+  const { pathname } = useLocation();
+
+  const stage = useRef(null), pending = useRef({ opacity: 0 });
+  const setPose = useCallback((p) => { pending.current = { form: 1, ...p }; stage.current?.set(pending.current); }, []);
+  const attach = useCallback((h) => { stage.current = h; h?.set(pending.current); }, []);
+
+  useEffect(() => { const on = () => setScrolled(window.scrollY > 24); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
+  useEffect(() => { setSheet(false); }, [pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="aurora" aria-hidden="true" />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] btn btn-primary">Skip to content</a>
+    <BrainContext.Provider value={setPose}>
+      <div className="story relative min-h-screen flex flex-col overflow-x-clip" data-page={pathname.split('/')[2]}>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] s-btn s-btn-main">Skip to content</a>
+        <Suspense fallback={null}><BrainStage ref={attach} world={world} initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
 
-      <header className="sticky top-0 z-40 no-print border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[4.25rem] flex items-center gap-4">
-          <Link to={home} aria-label="EDRAS home" className="shrink-0"><Logo sub={false} /></Link>
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-[var(--glass)] border border-[var(--glass-border)] shadow-[var(--shadow)] ml-2">
-            {main.map(({ id, label, icon: Icon }) => (
-              <NavLink key={id} to={`/app/${id}`} className={pill}><Icon className="w-4 h-4" aria-hidden="true" />{label}</NavLink>
-            ))}
-            <MoreMenu items={more} />
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden sm:inline-flex"><BackendStatus /></span>
-            <span className="sm:hidden"><BackendStatus compact /></span>
-            <button onClick={toggleTheme} className="btn btn-quiet !min-h-11 !w-11 !px-0" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-              {theme === 'dark' ? <Sun className="w-[1.1rem] h-[1.1rem]" /> : <Moon className="w-[1.1rem] h-[1.1rem]" />}
-            </button>
-            <ProfileMenu user={user} onOpenProfile={onOpenProfile} onLogout={onLogout} />
-          </div>
-        </div>
-      </header>
-
-      <main id="main" className="flex-1 pb-28 lg:pb-14">{children}</main>
-
-      <footer className="hidden lg:block no-print border-t border-[var(--line)] py-6 text-center text-xs text-muted">
-        EDRAS · a UROP research project at SRM Institute of Science and Technology · Results are AI estimates, not a medical diagnosis.
-      </footer>
-
-      <nav aria-label="Main" className="lg:hidden fixed bottom-3 inset-x-3 z-40 no-print glass !bg-[var(--glass-strong)] !rounded-2xl safe-bottom">
-        <ul className="grid grid-cols-5">
-          {mobile.map(({ id, label, icon: Icon }) => (
-            <li key={id}>
-              <NavLink to={`/app/${id}`} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 h-16 text-[0.68rem] font-semibold ${isActive ? 'text-primary' : 'text-muted'}`}>
-                {({ isActive }) => (<>
-                  <span className={`grid place-items-center w-10 h-7 rounded-full transition-colors ${isActive ? 'bg-blue-500/12' : ''}`}><Icon className="w-5 h-5" aria-hidden="true" /></span>
-                  <span className="truncate max-w-full px-1">{label}</span>
-                </>)}
-              </NavLink>
-            </li>
-          ))}
-          <li>
-            <button onClick={() => setSheet(true)} className="w-full flex flex-col items-center justify-center gap-1 h-16 text-[0.68rem] font-semibold text-muted cursor-pointer" aria-haspopup="dialog">
-              <span className="grid place-items-center w-10 h-7"><MoreHorizontal className="w-5 h-5" aria-hidden="true" /></span>More
-            </button>
-          </li>
-        </ul>
-      </nav>
-
-      {sheet && (
-        <div className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="All sections">
-          <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" onClick={() => setSheet(false)} />
-          <div className="absolute bottom-0 inset-x-0 glass !bg-[var(--glass-strong)] !rounded-b-none p-4 pb-6 safe-bottom rise">
-            <div className="flex items-center justify-between mb-3 px-1">
-              <p className="font-semibold text-ink">All sections</p>
-              <button onClick={() => setSheet(false)} className="btn btn-ghost !px-2.5" aria-label="Close"><X className="w-5 h-5" /></button>
-            </div>
-            <ul className="grid grid-cols-2 gap-2">
-              {items.map(({ id, label, icon: Icon }) => (
-                <li key={id}>
-                  <NavLink to={`/app/${id}`} onClick={() => setSheet(false)} className={({ isActive }) => `flex items-center gap-3 px-3 min-h-12 rounded-xl text-sm font-semibold ${isActive ? 'bg-blue-500/12 text-primary' : 'text-ink bg-blue-500/5'}`}>
-                    <Icon className="w-[1.1rem] h-[1.1rem]" aria-hidden="true" />{label}
-                  </NavLink>
-                </li>
+        <header className={`sticky top-0 z-40 no-print transition-colors duration-300 ${scrolled ? 'app-bar' : ''}`}>
+          <div className="max-w-[90rem] mx-auto px-5 sm:px-10 h-20 flex items-center gap-8">
+            <Link to={home} className="flex items-center gap-3 shrink-0" aria-label="EDRAS home"><LogoMark className="w-9 h-9" /><span className="font-semibold text-lg tracking-tight">EDRAS</span></Link>
+            <nav aria-label="Main" className="hidden lg:flex gap-1">
+              {items.map(({ id, label }) => (
+                <NavLink key={id} to={`/app/${id}`} className={({ isActive }) => `relative px-3 min-h-11 inline-flex items-center text-[0.95rem] transition-colors ${isActive ? 'text-ink font-semibold after:absolute after:left-3 after:right-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,var(--w-a),var(--w-b),var(--w-c))]' : 'text-dim hover:text-ink'}`}>{label}</NavLink>
               ))}
-            </ul>
+            </nav>
+            <div className="ml-auto"><AccountMenu user={user} world={world} setWorld={setWorld} onOpenProfile={onOpenProfile} onLogout={onLogout} /></div>
           </div>
-        </div>
-      )}
-    </div>
+        </header>
+
+        <main id="main" className="relative z-10 flex-1 pb-32 lg:pb-20">{children}</main>
+
+        <footer className="relative z-10 no-print hidden lg:block"><p className="max-w-[90rem] mx-auto px-10 pb-10 text-sm text-dim">EDRAS is a student research project at SRM Institute of Science and Technology. It estimates; it does not diagnose.</p></footer>
+
+        <nav aria-label="Main" className="lg:hidden fixed bottom-3 inset-x-3 z-40 no-print bg-solid border border-[var(--w-panel-bd)] rounded-[1.75rem] safe-bottom">
+          <ul className="grid grid-cols-5">
+            {items.slice(0, 4).map(({ id, label, icon: Icon }) => (
+              <li key={id}><NavLink to={`/app/${id}`} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 h-16 text-[0.75rem] ${isActive ? 'text-ink font-semibold' : 'text-dim'}`}><Icon className="w-5 h-5" aria-hidden="true" />{label}</NavLink></li>
+            ))}
+            <li><button onClick={() => setSheet(true)} aria-haspopup="dialog" className="w-full flex flex-col items-center justify-center gap-1 h-16 text-[0.75rem] text-dim"><MoreHorizontal className="w-5 h-5" aria-hidden="true" />More</button></li>
+          </ul>
+        </nav>
+        {sheet && (
+          <div className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="All pages">
+            <div className="absolute inset-0 bg-black/65" onClick={() => setSheet(false)} />
+            <div className="absolute bottom-0 inset-x-0 bg-solid rounded-t-[2rem] p-5 pb-8 rise">
+              <div className="flex justify-between items-center mb-2"><p className="display text-2xl px-2">All pages</p><button onClick={() => setSheet(false)} className="s-btn s-btn-text !min-h-11 !w-11 !p-0" aria-label="Close"><X className="w-5 h-5" /></button></div>
+              <ul>{items.map(({ id, label, icon: Icon }) => <li key={id}><NavLink to={`/app/${id}`} className={({ isActive }) => `flex items-center gap-4 px-2 min-h-13 text-lg ${isActive ? 'text-ink font-semibold' : 'text-dim'}`}><Icon className="w-5 h-5" aria-hidden="true" />{label}</NavLink></li>)}</ul>
+            </div>
+          </div>
+        )}
+      </div>
+    </BrainContext.Provider>
   );
 }

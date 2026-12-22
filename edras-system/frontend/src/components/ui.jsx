@@ -1,87 +1,55 @@
-// EDRAS v3 UI kit: glass panels, gradient actions, stage tags and probability bars.
+// Shared pieces for the signed-in pages.
 import { useEffect, useRef } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { STAGES, stageMeta } from '../lib/stages';
+import { WORLDS } from '../lib/worlds';
+import Reveal from './Reveal';
 
-export function Button({ variant = 'primary', size = 'md', className = '', loading, children, ...props }) {
-  const v = { primary: 'btn-primary', soft: 'btn-quiet', outline: 'btn-quiet', quiet: 'btn-quiet', ghost: 'btn-ghost', danger: 'bg-red-600 text-white hover:bg-red-700' }[variant] || 'btn-primary';
-  return (
-    <button className={`btn ${v} ${size === 'sm' ? 'btn-sm' : ''} ${className}`} disabled={loading || props.disabled} {...props}>
-      {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-      {children}
-    </button>
-  );
-}
+export const Page = ({ children, className = '' }) => <div className={`max-w-[90rem] mx-auto px-5 sm:px-10 ${className}`}>{children}</div>;
 
-export function PageHeader({ badge, badgeIcon: Icon, title, subtitle, actions }) {
+// Page opening: headline on the left, the living brain on the right (above, on phones).
+export function Hero({ title, children, actions, brain = true, className = '' }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-      <div className="max-w-2xl">
-        {badge && <span className="chip mb-3">{Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}{badge}</span>}
-        <h1 className="text-[1.9rem] sm:text-[2.3rem] font-bold leading-[1.12] text-ink">{title}</h1>
-        {subtitle && <p className="text-[0.98rem] text-muted mt-2">{subtitle}</p>}
+    <Page className={`${brain ? 'pt-[17rem] lg:pt-[13vh] lg:min-h-[34rem]' : 'pt-10 lg:pt-16'} pb-14 ${className}`}>
+      <div className="max-w-[41rem]">
+        <Reveal as="h1" className="display text-[2.9rem] sm:text-[4.2rem] lg:text-[5rem]" text={title} />
+        {children && <Reveal className="lede mt-6" delay={220}>{children}</Reveal>}
+        {actions && <Reveal className="mt-8 flex flex-wrap gap-3 no-print" delay={360}>{actions}</Reveal>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2 no-print">{actions}</div>}
-    </div>
+    </Page>
   );
 }
 
-export function Card({ title, icon: Icon, tone, aside, children, className = '' }) {
-  return (
-    <section className={`glass p-5 sm:p-6 ${className}`}>
-      {(title || aside) && (
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-3">
-            {Icon && <span className={`icon-tile !w-9 !h-9 !rounded-xl ${tone || ''}`}><Icon className="w-[1.05rem] h-[1.05rem]" aria-hidden="true" /></span>}
-            {title && <h2 className="font-semibold text-[1.02rem] text-ink">{title}</h2>}
-          </div>
-          {aside}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
+export const H2 = ({ children, className = '' }) => <Reveal as="h2" className={`display text-[1.9rem] sm:text-[2.5rem] ${className}`} text={children} />;
 
-export function Empty({ icon: Icon, title, children, action }) {
-  return (
-    <div className="text-center py-12 px-6">
-      {Icon && <span className="icon-tile mx-auto mb-4"><Icon className="w-5 h-5" aria-hidden="true" /></span>}
-      <p className="font-semibold text-ink">{title}</p>
-      {children && <p className="text-sm text-muted mt-1 max-w-sm mx-auto">{children}</p>}
-      {action && <div className="mt-5">{action}</div>}
-    </div>
-  );
-}
-
-export function StageTag({ stage, size = 'md', long = false }) {
+export function StageName({ stage, className = '' }) {
   const m = stageMeta(stage);
+  return <span className={`inline-flex items-center gap-2 whitespace-nowrap ${className}`}><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: m.color }} aria-hidden="true" />{m.short}</span>;
+}
+
+// Where a result sits on the road from healthy to moderate.
+export function StageScale({ stage }) {
+  const at = stageMeta(stage).i;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap ${m.bg} ${m.bd} ${m.fg} ${size === 'sm' ? 'text-xs px-2.5 py-0.5' : 'text-sm px-3 py-1'}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${m.fill}`} aria-hidden="true" />
-      {long ? m.long : m.short}
-    </span>
+    <div role="img" aria-label={`${stageMeta(stage).short}, step ${at + 1} of 4 from healthy to moderate`}>
+      <div className="relative h-2 rounded-full" style={{ background: 'linear-gradient(90deg, var(--st0), var(--st1) 36%, var(--st2) 68%, var(--st3))' }}>
+        <span className="absolute top-1/2 w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left] duration-700" style={{ left: `${12.5 + at * 25}%`, background: 'var(--w-ink)', boxShadow: '0 0 0 7px color-mix(in srgb, var(--w-ink) 20%, transparent)' }} />
+      </div>
+      <div className="mt-5 grid grid-cols-4 text-center text-sm text-dim">{STAGES.map((s, i) => <span key={s} className={i === at ? 'text-ink font-semibold' : ''}>{stageMeta(s).short}</span>)}</div>
+    </div>
   );
 }
 
-export function ProbBars({ probs, predicted, dark = false, animate = true, compact = false }) {
+export function ProbBars({ probs, predicted }) {
   if (!probs) return null;
   return (
-    <ul className={compact ? 'space-y-2.5' : 'space-y-3.5'} aria-label="Probability of each stage">
-      {STAGES.map((s, i) => {
-        const p = Number(probs[s] ?? 0);
-        const m = stageMeta(s);
-        const top = s === predicted;
+    <ul className="space-y-5" aria-label="Probability of each stage">
+      {STAGES.map((s) => {
+        const p = Number(probs[s] ?? 0), m = stageMeta(s), top = s === predicted;
         return (
           <li key={s}>
-            <div className={`flex items-baseline justify-between text-sm ${dark ? (top ? 'text-white' : 'text-white/75') : top ? 'text-ink' : 'text-muted'}`}>
-              <span className={top ? 'font-semibold' : ''}>{m.short} <span className={`text-xs ${dark ? 'text-white/60' : 'text-muted'}`}>{m.cdr}</span></span>
-              <span className="tnum font-semibold">{(p * 100).toFixed(1)}%</span>
-            </div>
-            <div className={`mt-1.5 h-2.5 rounded-full overflow-hidden ${dark ? 'bg-white/10' : 'bg-slate-500/10'}`}>
-              <div className={`h-full rounded-full bg-gradient-to-r ${m.grad} ${animate ? 'bar-fill' : ''}`}
-                style={{ width: `${Math.max(p * 100, 1)}%`, opacity: top ? 1 : 0.55, animationDelay: `${i * 70}ms`, boxShadow: top ? `0 0 14px ${m.hex}99` : 'none' }} />
-            </div>
+            <div className={`flex items-baseline justify-between ${top ? 'text-ink font-semibold' : 'text-dim'}`}><span>{m.short}</span><span className="tnum">{(p * 100).toFixed(1)}%</span></div>
+            <div className="mt-2 h-2 rounded-full overflow-hidden bg-line"><div className="h-full rounded-full bar-fill" style={{ width: `${Math.max(p * 100, 0.8)}%`, background: m.color, opacity: top ? 1 : 0.5 }} /></div>
           </li>
         );
       })}
@@ -89,46 +57,33 @@ export function ProbBars({ probs, predicted, dark = false, animate = true, compa
   );
 }
 
-// Circular gauge for confidence or accuracy.
-export function Ring({ value, size = 120, stroke = 10, label, sub, dark = false }) {
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value));
-  return (
-    <div className="relative inline-grid place-items-center shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <defs>
-          <linearGradient id={`ring-${size}`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#22d3ee" /><stop offset=".5" stopColor="#3b82f6" /><stop offset="1" stopColor="#8b5cf6" /></linearGradient>
-        </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={dark ? 'rgba(255,255,255,.1)' : 'rgba(100,116,139,.15)'} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#ring-${size})`} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1)' }} />
-      </svg>
-      <div className="absolute text-center">
-        <div className={`font-display font-bold tnum leading-none ${dark ? 'text-white' : 'text-ink'}`} style={{ fontSize: size * 0.22 }}>{label ?? `${Math.round(v)}%`}</div>
-        {sub && <div className={`text-[0.7rem] mt-1 ${dark ? 'text-white/65' : 'text-muted'}`}>{sub}</div>}
-      </div>
-    </div>
-  );
-}
-
 export function Modal({ open, onClose, title, children, width = 'max-w-2xl' }) {
-  const ref = useRef(null);
+  const ref = useRef(null), close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const prev = document.activeElement;
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...ref.current.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea')].filter((x) => x.offsetParent);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => ref.current?.querySelector('input,select,textarea,button:not([aria-label="Close"])')?.focus());
+    requestAnimationFrame(() => ref.current?.querySelector('input:not([type=file]):not([type=range]),select,textarea,button')?.focus());
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; prev?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" onClick={onClose} />
-      <div ref={ref} className={`relative w-full ${width} glass !bg-[var(--glass-strong)] !rounded-b-none sm:!rounded-[1.4rem] p-5 sm:p-7 max-h-[92vh] overflow-y-auto rise safe-bottom`}>
-        <div className="flex items-center justify-between gap-4 mb-5">
-          <h2 className="text-xl font-bold text-ink">{title}</h2>
-          <button onClick={onClose} className="btn btn-ghost !min-h-10 !px-2.5" aria-label="Close"><X className="w-5 h-5" /></button>
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-5" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="absolute inset-0 bg-black/65" onClick={onClose} />
+      <div ref={ref} className={`relative w-full ${width} bg-solid rounded-t-[2rem] sm:rounded-[2rem] p-6 sm:p-9 max-h-[92vh] overflow-y-auto rise`}>
+        <div className="flex items-start justify-between gap-4 mb-7">
+          <h2 className="display text-[2rem]">{title}</h2>
+          <button onClick={onClose} className="s-btn s-btn-text !min-h-11 !w-11 !p-0 shrink-0" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
         {children}
       </div>
@@ -136,29 +91,28 @@ export function Modal({ open, onClose, title, children, width = 'max-w-2xl' }) {
   );
 }
 
-export function Notice({ tone = 'info', children, icon: Icon }) {
-  const t = {
-    info: 'bg-blue-500/10 border-blue-500/25 text-ink',
-    warn: 'bg-amber-500/12 border-amber-500/30 text-ink',
-    error: 'bg-red-500/10 border-red-500/30 text-ink',
-    ok: 'bg-emerald-500/10 border-emerald-500/30 text-ink',
-  }[tone];
-  const ic = { info: 'text-blue-600 dark:text-blue-300', warn: 'text-amber-600 dark:text-amber-300', error: 'text-red-600 dark:text-red-300', ok: 'text-emerald-600 dark:text-emerald-300' }[tone];
+export function Note({ tone = 'info', children, className = '' }) {
+  const c = { info: 'var(--w-b)', warn: 'var(--st1)', error: 'var(--bad)', ok: 'var(--ok)' }[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-2.5 items-start rounded-xl border px-3.5 py-3 text-sm ${t}`}>
-      {Icon && <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${ic}`} aria-hidden="true" />}
-      <div>{children}</div>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-2xl px-4 py-3.5 text-[0.95rem] leading-relaxed ${className}`} style={{ background: `color-mix(in srgb, ${c} 14%, var(--w-panel))` }}>
+      <span className="w-2 h-2 rounded-full mt-2 shrink-0" style={{ background: c }} aria-hidden="true" /><div>{children}</div>
     </div>
   );
 }
 
-// Fade-and-rise as sections scroll into view (skipped for reduced motion via CSS).
-export function useReveal(dep) {
-  useEffect(() => {
-    const els = document.querySelectorAll('.reveal:not(.in)');
-    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return undefined; }
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, [dep]);
+export function WorldPicker({ world, setWorld, names = false }) {
+  return (
+    <div role="radiogroup" aria-label="Colour world" className="flex items-center gap-1">
+      {Object.entries(WORLDS).map(([id, w]) => {
+        const on = world === id;
+        return (
+          <button key={id} type="button" role="radio" aria-checked={on} aria-label={w.name} title={w.name} onClick={() => setWorld(id)}
+            className={`flex items-center gap-2 rounded-full min-h-9 text-sm transition-colors ${names ? 'pl-1.5 pr-3' : 'px-1.5'} ${on ? 'bg-ink text-[var(--w-btn-ink)] font-semibold' : 'text-dim hover:text-ink'}`}>
+            <span className="w-6 h-6 rounded-full" style={{ background: `conic-gradient(${w.c1}, ${w.c2}, ${w.c3}, ${w.c1})` }} aria-hidden="true" />
+            {names && <span className={on ? '' : 'hidden sm:inline'}>{w.name}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
