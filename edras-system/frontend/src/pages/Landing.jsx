@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Lenis from 'lenis';
-import { Check, X as Cross, Loader2, Play, ArrowDown, RotateCcw, Code2 } from 'lucide-react';
+import { Check, Loader2, Play, ArrowDown, RotateCcw, Code2 } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
 import { SAMPLE_SCANS, MODEL_FACTS, STAGES, stageMeta } from '../lib/stages';
 import { http, useBackendMode } from '../lib/backend';
@@ -13,7 +13,7 @@ const BrainStage = lazy(() => import('../components/BrainStage'));
 const REPO = 'https://github.com/AKARSH24012006/EDRAS-Dementia-AI';
 const SEVERITY = [5, 35, 65, 92];
 const riskOf = (probs) => (probs ? STAGES.reduce((a, s, i) => a + (probs[s] || 0) * SEVERITY[i], 0) : 20);
-const SLICES = ['/samples/mild_dementia-0184-110.jpg', '/samples/mild_dementia-0184-137.jpg', '/samples/mild_dementia-0291-102.jpg'];
+const SLICES = ['/samples/synthetic-mild-1.jpg', '/samples/synthetic-mild-2.jpg', '/samples/synthetic-mild-3.jpg'];
 const STAGE_STOPS = [['Healthy', 0], ['Very mild', 0.33], ['Mild', 0.66], ['Moderate', 1]];
 
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (x * 6 - 15) + 10); };
@@ -35,7 +35,7 @@ function poses(mobile, light, atrophy, risk) {
   };
 }
 
-/* ---------------- chapter: the model reads real patients ---------------- */
+/* ---------------- chapter: the model reads computer-drawn slices ---------------- */
 function ReadDemo({ onRisk }) {
   const mode = useBackendMode();
   const [sel, setSel] = useState(SAMPLE_SCANS[1]);
@@ -43,7 +43,6 @@ function ReadDemo({ onRisk }) {
   const [running, setRunning] = useState(false);
   const [err, setErr] = useState('');
   const res = live[sel.id] || sel.recorded;
-  const right = res.predicted === sel.truth;
   useEffect(() => { onRisk(riskOf(res.probs)); }, [res, onRisk]);
 
   const runLive = async () => {
@@ -59,16 +58,15 @@ function ReadDemo({ onRisk }) {
 
   return (
     <div className="s-panel p-4 sm:p-6">
-      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Choose a patient">
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Choose a drawing">
         {SAMPLE_SCANS.map((s) => {
-          const on = s.id === sel.id; const r = live[s.id] || s.recorded;
+          const on = s.id === sel.id;
           return (
             <button key={s.id} role="radio" aria-checked={on} onClick={() => { setSel(s); setErr(''); }}
               className={`rounded-2xl overflow-hidden border-2 text-left cursor-pointer transition-all ${on ? 'border-[var(--w-ink)]' : 'border-transparent opacity-60 hover:opacity-100'}`}>
               <img src={s.file} alt="" className="w-full aspect-[2/1] object-cover bg-black" loading="lazy" width="496" height="248" />
               <span className="flex items-center justify-between px-2 py-1.5 text-[0.72rem]">
-                <span className="truncate">{stageMeta(s.truth).short}</span>
-                {r.predicted === s.truth ? <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" aria-label="model agreed" /> : <Cross className="w-3.5 h-3.5 shrink-0 text-rose-400" aria-label="model disagreed" />}
+                <span className="truncate">{stageMeta(s.drawnAs).short}</span>
               </span>
             </button>
           );
@@ -77,11 +75,11 @@ function ReadDemo({ onRisk }) {
 
       <div className="mt-6 grid sm:grid-cols-2 gap-6 items-end">
         <div>
-          <p className="text-sm" style={{ color: 'var(--w-dim)' }}>Doctor's rating</p>
-          <p className="display text-[2rem] mt-1">{stageMeta(sel.truth).short}</p>
+          <p className="text-sm" style={{ color: 'var(--w-dim)' }}>Drawn to imitate</p>
+          <p className="display text-[2rem] mt-1">{stageMeta(sel.drawnAs).short}</p>
           <p className="text-sm mt-4" style={{ color: 'var(--w-dim)' }}>EDRAS says</p>
           <p className="display text-[2rem] mt-1 spectrum-text">{stageMeta(res.predicted).short}</p>
-          <p className="mt-3 text-sm font-semibold flex items-center gap-1.5">{right ? <><Check className="w-4 h-4 text-emerald-400" />Same answer as the doctor</> : <><Cross className="w-4 h-4 text-rose-400" />A miss. It happens, see below.</>}</p>
+          <p className="mt-3 text-sm" style={{ color: 'var(--w-dim)' }}>The model learned from real MRIs, so its answer to a drawing says nothing about its accuracy.</p>
         </div>
         <ul className="space-y-2.5" aria-label="How sure the model is about each stage">
           {STAGES.map((s) => {
@@ -333,7 +331,7 @@ export default function Landing({ signedIn, appHome, world, setWorld }) {
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 py-20 grid md:grid-cols-2">
             <div className="md:col-start-2 md:pl-8">
               <Reveal as="h2" className="display text-[2.6rem] sm:text-[4rem] lg:text-[4.8rem]" text="EDRAS learned to see it." />
-              <Reveal as="p" className="lede mt-5 mb-8" delay={260}>Pick a patient the model never saw in training, and compare its answer with the doctor's.</Reveal>
+              <Reveal as="p" className="lede mt-5 mb-8" delay={260}>Pick a computer-drawn slice and see how the model answers. Real scans stay private, so these are drawings, not patients.</Reveal>
               <ReadDemo onRisk={onRisk} />
             </div>
           </div>
@@ -389,7 +387,7 @@ export default function Landing({ signedIn, appHome, world, setWorld }) {
         <section data-chapter="start" className="min-h-[100svh] flex items-end">
           <div className="max-w-[90rem] w-full mx-auto px-5 sm:px-10 pb-16 text-center">
             <h2><Reveal as="span" className="display block text-[2.8rem] sm:text-[4.6rem] lg:text-[6rem]" text="Bring a scan." /> <Reveal as="span" className="display block text-[2.8rem] sm:text-[4.6rem] lg:text-[6rem]" delay={180} text="Or borrow one of ours." /></h2>
-            <Reveal as="p" className="lede mx-auto mt-5" delay={260}>The scan page has real held-out slices for every stage. Demo accounts take one click.</Reveal>
+            <Reveal as="p" className="lede mx-auto mt-5" delay={260}>The scan page has computer-drawn slices to try. Demo accounts take one click.</Reveal>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to={go} state={{ from: '/app/scan-analysis' }} className="s-btn s-btn-main">Analyse a scan</Link>
               <a href={REPO} target="_blank" rel="noreferrer" className="s-btn s-btn-line"><Code2 className="w-4 h-4" />Read the code</a>

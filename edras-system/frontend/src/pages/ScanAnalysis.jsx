@@ -8,10 +8,10 @@ import { riskToAtrophy, useBrain } from '../lib/brain';
 import { STAGES, stageMeta } from '../lib/stages';
 
 const SAMPLE_SETS = {
-  'Non Demented': ['non_demented-0244-113', 'non_demented-0284-139', 'non_demented-0326-123'],
-  'Very Mild Dementia': ['very_mild_dementia-0046-115', 'very_mild_dementia-0142-131', 'very_mild_dementia-0362-153'],
-  'Mild Dementia': ['mild_dementia-0184-110', 'mild_dementia-0184-137', 'mild_dementia-0291-102'],
-  'Moderate Dementia': ['moderate_dementia-0351-138', 'moderate_dementia-0351-150', 'moderate_dementia-0351-157'],
+  'Non Demented': [1, 2, 3].map((k) => `synthetic-healthy-${k}`),
+  'Very Mild Dementia': [1, 2, 3].map((k) => `synthetic-very-mild-${k}`),
+  'Mild Dementia': [1, 2, 3].map((k) => `synthetic-mild-${k}`),
+  'Moderate Dementia': [1, 2, 3].map((k) => `synthetic-moderate-${k}`),
 };
 const MAX_SLICES = 8;
 
@@ -172,7 +172,7 @@ export default function ScanAnalysis() {
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Sample scans">
-            <span className="text-dim mr-1">Or borrow a real one:</span>
+            <span className="text-dim mr-1">Or try a computer-drawn one:</span>
             {STAGES.map((s) => <button key={s} onClick={() => loadSample(s)} disabled={!!loadingSample || analyzing} aria-pressed={sampleOf === s} className="s-chip">{loadingSample === s ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span className="w-2.5 h-2.5 rounded-full" style={{ background: stageMeta(s).color }} aria-hidden="true" />}{stageMeta(s).short}</button>)}
           </div>
 
@@ -210,7 +210,7 @@ export default function ScanAnalysis() {
             {source === 'demo' && <Note tone="warn"><strong>Demo estimate.</strong> The server is unreachable, so this is a rough guess from image brightness, not the trained model.</Note>}
             {inputWarning && source === 'model' && <Note tone="warn">{inputWarning}</Note>}
             {source === 'model' && conf < 55 && !inputWarning && <Note tone="warn">The model is torn between stages. Treat this as a reason to look closer, not an answer.</Note>}
-            {sampleOf && source === 'model' && <Note tone={sampleOf === result.predicted_stage ? 'ok' : 'info'}>A doctor rated this patient <strong>{stageMeta(sampleOf).short.toLowerCase()}</strong>. {sampleOf === result.predicted_stage ? 'The model agrees.' : 'The model disagrees. That happens, and it is why a clinician has the last word.'}</Note>}
+            {sampleOf && source === 'model' && <Note tone="info">This is a <strong>computer drawing</strong>, not a patient. It shows how the report works. The answer says nothing about how accurate EDRAS is.</Note>}
           </div>
           <div className="mt-12 grid lg:grid-cols-2 gap-x-20 gap-y-12">
             <section><H2>How sure it is</H2><div className="mt-7"><ProbBars probs={probs} predicted={result.predicted_stage} /></div></section>
