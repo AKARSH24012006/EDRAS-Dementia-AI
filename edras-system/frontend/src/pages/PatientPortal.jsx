@@ -3,7 +3,7 @@ import { ArrowRight, Loader2, Trash2, Upload } from 'lucide-react';
 import { http, isNetworkError, serverMessage } from '../lib/backend';
 import { Hero, H2, Note, Page, StageScale } from '../components/ui';
 import Reveal from '../components/Reveal';
-import { CardsDemo, ChatDemo, CountUp, DotsDemo, Mark, useInView } from '../components/Lively';
+import { CardsDemo, ChatDemo, CountUp, DotsDemo, useInView } from '../components/Lively';
 import Block from '../components/Block';
 import { riskToAtrophy, useBrain } from '../lib/brain';
 import { fmtDate, useLocalState } from '../lib/hooks';
@@ -14,11 +14,11 @@ const SAMPLE = { stage: 'Very Mild Dementia', risk: 42, mmse: 25, moca: 23, date
 const isDemo = () => (localStorage.getItem('edras_token') || '').startsWith('demo_');
 
 function Score({ name, value, normal, what }) {
-  const [ref, on] = useInView();
+  const [ref, on] = useInView(0.5, '0px');
   const gap = normal - value;
   return (
-    <div ref={ref}>
-      <div className="flex items-baseline justify-between gap-4"><h3 className="text-xl font-semibold">{name}</h3><p className="display text-[2.6rem] tnum"><CountUp to={value} on={on} /><span className="text-lg text-dim font-normal tracking-normal"> of 30</span></p></div>
+    <div>
+      <div ref={ref} className="flex items-baseline justify-between gap-4"><h3 className="text-xl font-semibold">{name}</h3><p className="display text-[2.6rem] tnum"><CountUp to={value} on={on} /><span className="text-lg text-dim font-normal tracking-normal"> of 30</span></p></div>
       <div className="relative mt-4 h-2 rounded-full bg-line">
         <div className="h-full rounded-full spectrum score-fill" style={{ width: `${(value / 30) * 100}%`, transform: `scaleX(${on ? 1 : 0})` }} />
         <span className="absolute -top-1.5 h-5 w-0.5 bg-ink" style={{ left: `${(normal / 30) * 100}%` }} aria-hidden="true" />
@@ -35,7 +35,7 @@ function Score({ name, value, normal, what }) {
 export default function PatientPortal({ setActiveTab, user }) {
   const rec = isDemo() ? SAMPLE : null;
   const first = (user?.full_name || 'there').split(' ')[0];
-  useBrain({ atrophy: rec ? riskToAtrophy(rec.risk) : 0, spin: 0.0018 });
+  useBrain({ atrophy: rec ? riskToAtrophy(rec.risk) : 0, play: 1, x: 0.47, y: 0.2, scale: 0.57 }, { play: 1, y: 1.16, scale: 0.46 });
 
   // What to do next, from what this person has already done in this browser.
   const [gym] = useLocalState('edras_gym', []);
@@ -75,11 +75,11 @@ export default function PatientPortal({ setActiveTab, user }) {
 
   return (
     <>
-      <Hero title={`Hello, ${first}.`} actions={<>
+      <Hero title={`Hello, ${first}.`} hello="Hello," name={first} actions={<>
         <button onClick={() => setActiveTab('brain-gym')} className="s-btn s-btn-main">Train your memory</button>
         <button onClick={() => setActiveTab('telehealth')} className="s-btn s-btn-line">Talk to your clinician</button>
       </>}>
-        {rec ? <>Your August scan points to <Mark>very mild change</Mark>. Everyday life looks the same at this stage, and it's when <Mark color="#7fe0b5">small steps help most</Mark>.</> : 'This is where your results will live. Nothing has been shared with you yet, so start with a one-minute memory test.'}
+        {rec ? ['Your August scan shows very mild change.', 'Everyday life usually looks the same at this stage, and small steps help most now.'] : ['Your results will live here.', 'Nothing has been shared with you yet, so start with a one-minute memory test.']}
       </Hero>
 
       {rec ? (
@@ -87,7 +87,7 @@ export default function PatientPortal({ setActiveTab, user }) {
           <section>
             <H2>Where you are</H2>
             <div className="mt-12"><StageScale stage={rec.stage} /></div>
-            <p className="mt-10 flex items-center gap-4 text-xl font-semibold tracking-tight"><span className="bead" aria-hidden="true" />The amber beads above are your memory centre.</p>
+            <p className="mt-10 flex items-center gap-4 text-xl font-semibold tracking-tight"><span className="bead" aria-hidden="true" />The amber beads above are your memory centre and fluid spaces.</p>
             <p className="mt-3 text-dim">Estimated from your MRI on {fmtDate(rec.date)}.</p>
           </section>
           <section>
@@ -121,7 +121,7 @@ export default function PatientPortal({ setActiveTab, user }) {
       <Page className="py-14 grid lg:grid-cols-[1fr_1.3fr] gap-x-20 gap-y-8">
         <div>
           <H2>Your documents</H2>
-          <Reveal as="p" className="mt-5 text-dim leading-relaxed" delay={150}>Keep everything for your next visit in one place. This is a public demo, so <Mark color="#ff9dbd">don't upload real medical records</Mark>.</Reveal>
+          <Reveal as="p" className="mt-5 text-dim leading-relaxed" delay={150}>Keep everything for your next visit in one place. This is a public demo, so please don't upload real medical records.</Reveal>
         </div>
         <div>
           <button onClick={() => input.current?.click()} disabled={busy}

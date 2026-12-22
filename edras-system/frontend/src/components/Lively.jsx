@@ -5,17 +5,17 @@ import { useEffect, useRef, useState } from 'react';
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const think = () => window.dispatchEvent(new Event('edras-think')); // sends a ripple through the brain
 
-export function useInView(amount = 0.3) {
+export function useInView(amount = 0.3, margin = '0px 0px -6% 0px') {
   const ref = useRef(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
     const io = new IntersectionObserver((es) => {
       const e = es[es.length - 1];
       if (!e.isIntersecting) setOn(false); else if (e.intersectionRatio >= amount) setOn(true);
-    }, { threshold: [0, amount], rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: [0, amount], rootMargin: margin });
     io.observe(ref.current);
     return () => io.disconnect();
-  }, [amount]);
+  }, [amount, margin]);
   return [ref, on];
 }
 
@@ -48,12 +48,6 @@ export function Pop({ as: Tag = 'h2', text, className = '' }) {
       <span aria-hidden="true">{text.split(' ').map((w, i) => <span key={i}>{i > 0 && ' '}<span className="inline-block whitespace-nowrap">{[...w].map((c, j) => { k += 1; return <span key={j} className="pop-l" style={{ '--i': k, '--r': `${((k * 47) % 50) - 25}deg` }}>{c}</span>; })}</span></span>)}</span>
     </Tag>
   );
-}
-
-// A highlighter stroke drawn behind the words that matter.
-export function Mark({ children, color = 'var(--mark, #ffd15c)' }) {
-  const [ref, on] = useInView();
-  return <mark ref={ref} className={`marker ${on ? 'is-in' : ''}`} style={{ '--c': color }}>{children}</mark>;
 }
 
 export function CountUp({ to, on }) {

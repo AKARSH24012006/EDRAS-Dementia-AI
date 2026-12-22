@@ -89,7 +89,7 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
     <BrainContext.Provider value={setPose}>
       <div className="story relative min-h-screen flex flex-col overflow-x-clip" data-page={pathname.split('/')[2]}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] s-btn s-btn-main">Skip to content</a>
-        <Suspense fallback={null}><BrainStage ref={attach} world={world} initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
+        <Suspense fallback={null}><BrainStage ref={attach} world={world} parts initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
 
         <header className={`sticky top-0 z-40 no-print transition-colors duration-300 ${scrolled ? 'app-bar' : ''}`}>
           <div className="max-w-[90rem] mx-auto px-5 sm:px-10 h-20 flex items-center gap-8">

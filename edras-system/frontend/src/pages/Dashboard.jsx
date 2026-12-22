@@ -53,7 +53,7 @@ export default function Dashboard({ setActiveTab, user }) {
 
   return (
     <>
-      <Hero title={`${hello()}${name ? `, ${name}` : ''}.`} actions={<>
+      <Hero title={`${hello()}${name ? `, ${name}` : ''}.`} hello={`${hello()},`} name={name} actions={<>
         <button onClick={() => setActiveTab('scan-analysis')} className="s-btn s-btn-main">Read a new scan</button>
         <button onClick={() => setActiveTab('patients')} className="s-btn s-btn-line">See patients</button>
       </>}>
