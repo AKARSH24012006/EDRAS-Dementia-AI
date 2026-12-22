@@ -50,6 +50,7 @@ export default function Dashboard({ setActiveTab, user }) {
   const name = /^Dr\.?\s/i.test(full) ? `Dr. ${parts[parts.length - 1] || ''}` : parts[0] || '';
   const flagged = stats?.high_risk_count, total = stats?.total_scans_analyzed;
   const acc = stats?.model_accuracy ?? MODEL_FACTS.scanAccuracy;
+  const acc60 = stats?.model_accuracy_60plus ?? MODEL_FACTS.scanAccuracy60;
 
   return (
     <>
@@ -97,7 +98,7 @@ export default function Dashboard({ setActiveTab, user }) {
       </Page>
 
       <Page className="py-12 grid lg:grid-cols-2 gap-x-20 gap-y-8 items-end">
-        <div><p className="display text-[6rem] sm:text-[9rem] tnum"><span className="spectrum-text">{acc}%</span></p><p className="text-2xl font-semibold tracking-tight">of unseen patients placed in the right stage</p></div>
+        <div><p className="display text-[6rem] sm:text-[9rem] tnum"><span className="spectrum-text">{acc}%</span></p><p className="text-2xl font-semibold tracking-tight">of unseen patients placed in the right stage</p><p className="mt-3 text-xl"><b className="tnum">{acc60}%</b> for people over 60, the group it's meant for</p></div>
         <div>
           <ul className="space-y-4">{MODEL_FACTS.recall.map(([s, r]) => <li key={s}><div className="flex justify-between"><span>{stageMeta(s).short}</span><span className="font-semibold tnum">{r}%</span></div><div className="mt-1.5 h-2 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(r, 1)}%`, background: stageMeta(s).color }} /></div></li>)}</ul>
           <p className="mt-5 text-dim leading-relaxed">Use it to decide who to look at first, not to decide what they have. It misses many mild cases and can't detect moderate dementia yet.</p>

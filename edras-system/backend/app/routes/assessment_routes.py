@@ -145,6 +145,7 @@ def analyze_mri():
             'model': pred.get('model', 'ensemble'),
             'input_warning': pred.get('input_warning'),
             'slices_used': pred.get('slices_used', 1),
+            'screening': pred.get('screening'),
             'inputs_used': pred.get('inputs_used', 'image'),
             'biomarker_features': pred.get('features', {}),
             'message': f'MRI Scan analyzed successfully. Diagnosis: {stage} ({risk_score:.1f}% risk score).'
@@ -190,6 +191,7 @@ def get_dashboard_stats():
                 'avg_dementia_risk_index': 0.0,
                 'model_accuracy': ai_service_instance.model_accuracy(),
             'model_name': ai_service_instance.model_name(),
+            'model_accuracy_60plus': ai_service_instance.model_accuracy_older(),
                 'stage_distribution': [
                     {'name': 'Non Demented', 'count': 0, 'color': '#10b981'},
                     {'name': 'Very Mild Dementia', 'count': 0, 'color': '#3b82f6'},
@@ -212,6 +214,7 @@ def get_dashboard_stats():
             'avg_dementia_risk_index': round(avg_risk, 1),
             'model_accuracy': ai_service_instance.model_accuracy(),
             'model_name': ai_service_instance.model_name(),
+            'model_accuracy_60plus': ai_service_instance.model_accuracy_older(),
             'stage_distribution': [
                 {'name': 'Non Demented', 'count': non_demented, 'color': '#10b981'},
                 {'name': 'Very Mild Dementia', 'count': very_mild, 'color': '#3b82f6'},
@@ -406,8 +409,10 @@ def ai_chatbot():
                 f"{ai_service_instance.model_accuracy()}% accuracy on held-out test "
                 + ("patients it never saw in training. " if ai_service_instance.cnn_predictor is not None
                    else "images (split by image, not by patient, so real-world accuracy is likely lower). ")
-                + 
-                "It reads one axial MRI slice, so treat its output as a research estimate and confirm any result with a neurologist."
+                + (f"For people aged 60 and over, the group it is meant for, accuracy is lower: {ai_service_instance.model_accuracy_older()}%, "
+                   "because the overall figure includes many younger, clearly healthy brains. "
+                   if ai_service_instance.model_accuracy_older() is not None else "")
+                + "Treat its output as a research estimate and confirm any result with a neurologist."
             )
         elif any(w in message for w in ['telehealth', 'doctor', 'call', 'appointment', 'consult']):
             reply = (

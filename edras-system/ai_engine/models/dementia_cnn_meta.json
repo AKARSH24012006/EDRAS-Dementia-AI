@@ -40,7 +40,10 @@
       "Mild Dementia": 0.2578241430700447,
       "Moderate Dementia": 0.0
     },
-    "split": "patient-wise (no patient in both train and test)"
+    "split": "patient-wise (no patient in both train and test)",
+    "test_scan_accuracy_age60plus": 0.5385,
+    "test_scans_age60plus": 26,
+    "note_age": "166 of 366 OASIS scans are people aged 18-57 with no CDR, labelled Non Demented; all under-60 test scans are classified correctly, so the overall figure overstates accuracy for older adults"
   },
   "datasets": [
     "ninadaithal/imagesoasis"

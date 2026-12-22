@@ -36,6 +36,7 @@ export default function ScanAnalysis() {
   const [previous, setPrevious] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [inputWarning, setInputWarning] = useState(null);
+  const [screening, setScreening] = useState(null); // optional 60+ healthy-or-not model, when the server has it
 
   const inputRef = useRef(null);
   const reportRef = useRef(null);
@@ -85,6 +86,7 @@ export default function ScanAnalysis() {
       setProbs(data.class_probabilities || probabilities(data.scan.dementia_risk_score));
       setSource(src);
       setInputWarning(data.input_warning || null);
+      setScreening(data.screening || null);
       setInfo({ slices: data.slices_used || 1, inputs: data.inputs_used || 'image' });
       setAnalyzing(false);
       requestAnimationFrame(() => { if (window.innerWidth < 1024) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); reportRef.current?.focus({ preventScroll: true }); });
@@ -219,6 +221,7 @@ export default function ScanAnalysis() {
               <p className="mt-6 text-lg leading-relaxed">{result.recommendations}</p>
               <dl className="mt-7 rows">
                 <div className="py-4"><dt className="font-semibold">Compared with last time</dt><dd className="mt-1 text-dim">{delta === null ? (patientName.trim() ? `This is the first scan on record for ${result.patient_name}.` : 'Add a name to compare with earlier scans.') : `Risk is ${Math.abs(delta) < 3 ? 'about the same as' : delta > 0 ? `${delta.toFixed(0)} points higher than` : `${Math.abs(delta).toFixed(0)} points lower than`} on ${new Date(previous.scan_date).toLocaleDateString()}.`}</dd></div>
+                {screening && source === 'model' && <div className="py-4"><dt className="font-semibold">Second check for people over 60</dt><dd className="mt-1 text-dim">{screening.result}, {screening.impairment_probability}% chance of impairment. This separate model was right for {screening.test_accuracy}% of unseen patients. {screening.note}</dd></div>}
                 <div className="py-4"><dt className="font-semibold">Compared with memory tests</dt><dd className="mt-1 text-dim">{!hasCognitive ? 'Add an MMSE or MoCA score to check them against the scan.' : imagingFlag === cognitiveFlag ? (imagingFlag ? 'They agree: both point to impairment.' : 'They agree: both are in the usual range.') : imagingFlag ? 'They disagree: the scan shows change but the scores are normal. Consider early change, and test again later.' : 'They disagree: the scores are low but the scan looks typical. Rule out depression, B12, thyroid and medication effects.'}</dd></div>
               </dl>
             </section>

@@ -44,6 +44,7 @@ export const SAMPLE_SCANS = [
 export const MODEL_FACTS = {
   name: 'EfficientNet-B0, fine-tuned on OASIS-1',
   scanAccuracy: 77.8,
+  scanAccuracy60: 53.8, // people aged 60+, the group EDRAS is meant for (26 test scans)
   sliceAccuracy: 73.5,
   testPatients: 53,
   trainPatients: 294,
