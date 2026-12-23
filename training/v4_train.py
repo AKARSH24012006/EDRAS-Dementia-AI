@@ -134,6 +134,8 @@ def main():
             v1p.append([p[u].mean() for u in use])
         if (i + 1) % 50 == 0: print(f"features {i+1}/{len(demo)} ({time.time()-t0:.0f}s)", flush=True)
     F = {k: np.stack(v).astype("f8") for k, v in F.items()}
+    if TEST_MODE:                                        # the untrained test network outputs ~1e-14; bring it to a normal size
+        for k in ("raw_slices", "aligned_slices"): F[k] /= F[k].std() or 1
     for k, v in F.items():
         rows = np.where(~np.isfinite(v).all(1))[0]
         if len(rows): raise SystemExit(f"blank values in {k}: {len(rows)} visits, e.g. {demo.sess[rows[0]]}, largest {np.nanmax(np.abs(v)):.3g}")
