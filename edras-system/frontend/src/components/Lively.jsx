@@ -1,8 +1,9 @@
 // Text and numbers that arrive with some life. All of them replay when scrolled back into view,
 // and all of them show their final state straight away when reduced motion is on.
+import { lessMotion } from '../lib/motion';
 import { useEffect, useRef, useState } from 'react';
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => lessMotion();
 export const think = () => window.dispatchEvent(new Event('edras-think')); // sends a ripple through the brain
 
 export function useInView(amount = 0.3, margin = '0px 0px -6% 0px') {

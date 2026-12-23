@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { useEffect, useRef } from 'react';
 import { FACTORS, TOTAL } from '../lib/riskFactors';
 
@@ -9,7 +10,7 @@ export default function BeadJar({ answers, current, className = '' }) {
   const box = useRef(null), cv = useRef(null), api = useRef({});
   useEffect(() => {
     const el = box.current, c = cv.current, ctx = c.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     const beads = [];
     FACTORS.forEach((f) => { for (let i = 0; i < f.paf; i++) beads.push({ f: f.id }); });
     while (beads.length < 100) beads.push({ f: null });

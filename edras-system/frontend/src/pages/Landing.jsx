@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Lenis from 'lenis';
@@ -178,7 +179,7 @@ function Assistant() {
   useEffect(() => {
     if (q === null) return undefined;
     const full = QA[q][1]; let i = 0; setTyped('');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(full); return undefined; }
+    if (lessMotion()) { setTyped(full); return undefined; }
     const id = setInterval(() => { i += 3; setTyped(full.slice(0, i)); if (i >= full.length) clearInterval(id); }, 18);
     return () => clearInterval(id);
   }, [q]);
@@ -246,7 +247,7 @@ export default function Landing({ signedIn, appHome, world, setWorld }) {
   }, [direct]);
 
   // glide instead of stepping with the mouse wheel (off automatically for reduced motion)
-  useEffect(() => { const l = new Lenis({ autoRaf: true, lerp: 0.085, anchors: true }); return () => l.destroy(); }, []);
+  useEffect(() => { if (lessMotion()) return undefined; const l = new Lenis({ autoRaf: true, lerp: 0.085, anchors: true, respectReducedMotion: false }); return () => l.destroy(); }, []);
   // let the brain gather itself once the engine has loaded
   useEffect(() => { const t = setInterval(() => { if (brain.current) { brain.current.set({ form: 1 }); direct(); clearInterval(t); } }, 100); return () => clearInterval(t); }, [direct]);
   useEffect(() => { atrophyRef.current = atrophy; direct(); }, [atrophy, direct]);

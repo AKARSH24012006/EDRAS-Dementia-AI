@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
 
@@ -74,7 +75,7 @@ let DATA = null;
 
 const VERT = `
 uniform float uTime, uPixel, uScale, uForm, uAtrophy, uSliceY, uSlice, uFocus, uFocusAmt, uLight, uDist, uLife, uAspect;
-uniform vec4 uWave[3]; uniform vec3 uMouse; uniform float uPart[8]; uniform vec3 uDir[8]; uniform float uPlay, uTwist, uMorph;
+uniform vec4 uWave[3]; uniform vec3 uMouse; uniform float uPart[8]; uniform vec3 uDir[8]; uniform float uPlay, uTwist, uMorph, uWhirl, uDirn;
 uniform vec3 uC1, uC2, uC3, uHotA, uHotB, uHotC;
 attribute float size, phase, region, tz, part; attribute vec3 scatter; attribute vec4 shape;
 varying vec3 vColor; varying float vAlpha;
@@ -109,6 +110,12 @@ void main(){
   if (uMorph > .001) {
     mo = ease(clamp(uMorph * 1.7 - fract(phase * 1.31) * .7, 0., 1.));
     p = mix(p, shape.xyz, mo) + normalize(scatter) * sin(mo * 3.14159) * .42;
+  }
+  // whirl: on a page change the beads swirl once around, top first, and close up again
+  if (uWhirl > 0. && uWhirl < 1.) {
+    float lag = clamp(.5 - p.y * .38, 0., 1.) * .7 + fract(phase * 1.73) * .3, wt = ease(clamp(uWhirl * 1.55 - lag * .55, 0., 1.));
+    float an = uDirn * wt * 6.28319, ca = cos(an), sa = sin(an); p.xz = mat2(ca, -sa, sa, ca) * p.xz;
+    float open = sin(wt * 3.14159); p += normalize(scatter) * open * .3; p.xz *= 1. + open * .08; ring = max(ring, open * .35);
   }
   float f = clamp(uForm * 1.4 - fract(phase * .159) * .4, 0., 1.);
   p = mix(scatter, p, ease(f));
@@ -191,7 +198,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
   useEffect(() => {
     if (!ok || !wrap.current) return undefined;
     const el = wrap.current;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr); renderer.setClearColor(0, 0);
@@ -219,7 +226,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     if (!reduced && initial?.form !== undefined) cur.form = initial.form;
     const U = {
       uTime: { value: 0 }, uPixel: { value: dpr }, uScale: { value: 26 }, uForm: { value: cur.form }, uAtrophy: { value: cur.atrophy },
-      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uLife: { value: cur.alive }, uPlay: { value: 0 }, uTwist: { value: 0 }, uMorph: { value: 0 }, uPart: { value: PARTS.map(() => 0) }, uDir: { value: PARTS.map((q) => new THREE.Vector3(...q.dir)) }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uWave: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 9)) }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
+      uSliceY: { value: cur.sliceY }, uSlice: { value: cur.slice }, uFocus: { value: 0 }, uFocusAmt: { value: 0 }, uDist: { value: 4.6 }, uLife: { value: cur.alive }, uPlay: { value: 0 }, uTwist: { value: 0 }, uMorph: { value: 0 }, uWhirl: { value: 1 }, uDirn: { value: 1 }, uPart: { value: PARTS.map(() => 0) }, uDir: { value: PARTS.map((q) => new THREE.Vector3(...q.dir)) }, uAspect: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uWave: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 9)) }, uOpacity: { value: cur.opacity }, uLight: { value: 0 },
       uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() },
       uHotA: { value: new THREE.Color() }, uHotB: { value: new THREE.Color() }, uHotC: { value: new THREE.Color() },
     };
@@ -267,6 +274,8 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
     const anyBead = () => Math.floor(Math.random() * D.size.length);
     const onThink = () => wave(anyBead());
     window.addEventListener('edras-think', onThink);
+    const onTab = (e) => { if (reduced || cur.form < 0.8) return; U.uWhirl.value = 0; U.uDirn.value = e.detail; };
+    window.addEventListener('edras-tab', onTab);
     const beadAt = (nx, ny) => {
       let best = -1, bd = 0.05;
       for (let k = 0; k < 500; k++) { const i = anyBead(); v3.set(D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2]).applyMatrix4(brain.matrixWorld).project(camera); const d = (v3.x - nx) ** 2 + (v3.y - ny) ** 2 + v3.z * 0.002; if (d < bd) { bd = d; best = i; } }
@@ -366,6 +375,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       const linkA = Math.pow(Math.max(0, cur.form - 0.6) / 0.4, 2) * cur.opacity * (1 - cur.slice * 0.7);
       lmat.opacity = linkA * (U.uLight.value ? 0.3 : 0.22); smat.opacity = linkA * 0.95;
 
+      if (U.uWhirl.value < 1) U.uWhirl.value = Math.min(1, U.uWhirl.value + dt / 1.25);
       const play = Math.max(cur.play, cur.morph); U.uPlay.value = play;
       if (cur.morph > 0.01 || shift.t > 0) {
         if (!reduced && cur.form > 0.9) {
@@ -414,7 +424,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
       const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * aspect;
       holder.position.set(cur.x * halfW, cur.y + Math.sin(U.uTime.value * 0.9) * 0.022 * live + hop.x * 0.5 * play, 0); holder.scale.setScalar(cur.scale * (aspect >= 1 ? Math.min(1, Math.max(0.62, aspect / 1.7)) : 1));
 
-      if (layer.current) place(cur.play * Math.max(0, (cur.form - 0.85) / 0.15) * cur.opacity);
+      if (layer.current) place((U.uWhirl.value < 1 ? 0 : 1) * cur.play * Math.max(0, (cur.form - 0.85) / 0.15) * cur.opacity);
       if (!reduced && smat.opacity > 0.01) {
         for (let i = 0; i < NS; i++) {
           const g = sig[i]; g.t += dt * g.v; if (g.t > 1) { g.t = 0; g.l = Math.floor(Math.random() * (D.links.length / 2)); }
@@ -432,7 +442,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
 
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', vis);
-      window.removeEventListener('edras-think', onThink); window.removeEventListener('pointerdown', down); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      window.removeEventListener('edras-think', onThink); window.removeEventListener('edras-tab', onTab); window.removeEventListener('pointerdown', down); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
       [geo, lgeo, sgeo, plane.geometry].forEach((g) => g.dispose()); [mat, lmat, smat, plane.material].forEach((m) => m.dispose());
       renderer.dispose(); renderer.domElement.remove();
     };

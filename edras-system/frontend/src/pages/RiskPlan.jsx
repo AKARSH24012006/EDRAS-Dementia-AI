@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Printer } from 'lucide-react';
 import { Hero, H2, Page } from '../components/ui';
@@ -35,7 +36,7 @@ export default function RiskPlan() {
     setAt(after >= 0 ? after : firstOpen(next));
   };
   const handle = (id) => setAnswers({ ...answers, [id]: 'managed' });
-  const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: lessMotion() ? 'auto' : 'smooth' });
 
   const face = (x) => (<>
     <span className="flex items-start justify-between gap-4"><FactorArt id={x.id} className="w-28 sm:w-44" /><span className="share"><b>{x.paf}</b>{x.paf === 1 ? 'bead' : 'beads'}</span></span>
@@ -50,7 +51,7 @@ export default function RiskPlan() {
         {[`About ${TOTAL}% of dementia cases worldwide are linked to them.`, 'Answer 14 quick cards and get a plan, biggest effect first.']}
       </Hero>
 
-      <section id="jar" className="no-print scroll-mt-24">
+      <section id="jar" className="no-print scroll-mt-6">
         <Page className="py-5 sm:py-10 grid lg:grid-cols-[1.12fr_1fr] gap-x-16 gap-y-12 items-center">
           <div className="min-w-0">
             <div className="relative min-h-[21rem] sm:min-h-[25rem] grid">
@@ -95,7 +96,7 @@ export default function RiskPlan() {
         </Page>
       </section>
 
-      <section id="plan" className="scroll-mt-24">
+      <section id="plan" className="scroll-mt-6">
         <Page className="py-16">
           <H2>Your plan</H2>
           {flagged.length === 0 ? (
