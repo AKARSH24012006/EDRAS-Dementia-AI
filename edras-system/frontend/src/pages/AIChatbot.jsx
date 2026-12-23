@@ -73,7 +73,7 @@ export default function AIChatbot() {
         </div>
       )}
       <div ref={end} className="scroll-mb-40" />
-      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-24 lg:bottom-6 mt-12 max-w-[46rem] w-full bg-solid border border-line rounded-full p-2 flex items-center gap-1.5 focus-within:border-accent transition-colors">
+      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky above-dock mt-12 max-w-[46rem] w-full bg-solid border border-line rounded-full p-2 flex items-center gap-1.5 focus-within:border-accent transition-colors">
         {SR && <button type="button" onClick={listen} aria-pressed={listening} aria-label={listening ? 'Stop voice input' : 'Ask by voice'} className={`w-12 h-12 rounded-full grid place-items-center shrink-0 ${listening ? 'spectrum-deep text-white' : 'text-dim hover:text-ink'}`}><Mic className="w-5 h-5" /></button>}
         <input ref={box} type="text" aria-label="Your question" value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? 'Listening. Speak your question.' : 'Ask a question'} className="flex-1 min-w-0 bg-transparent text-lg px-3 h-12 focus:outline-none placeholder:text-dim" />
         <button type="submit" disabled={!input.trim() || loading} aria-label="Send question" className="w-12 h-12 rounded-full bg-ink text-[var(--w-btn-ink)] grid place-items-center shrink-0 disabled:opacity-35"><ArrowUp className="w-5 h-5" /></button>

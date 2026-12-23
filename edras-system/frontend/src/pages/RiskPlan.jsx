@@ -50,7 +50,7 @@ export default function RiskPlan() {
         {[`About ${TOTAL}% of dementia cases worldwide are linked to them.`, 'Answer 14 quick cards and get a plan, biggest effect first.']}
       </Hero>
 
-      <section id="jar" className="no-print scroll-mt-28 lg:scroll-mt-24">
+      <section id="jar" className="no-print scroll-mt-6">
         <Page className="py-5 sm:py-10 grid lg:grid-cols-[1.12fr_1fr] gap-x-16 gap-y-12 items-center">
           <div className="min-w-0">
             <div className="relative min-h-[21rem] sm:min-h-[25rem] grid">
@@ -95,7 +95,7 @@ export default function RiskPlan() {
         </Page>
       </section>
 
-      <section id="plan" className="scroll-mt-28 lg:scroll-mt-24">
+      <section id="plan" className="scroll-mt-6">
         <Page className="py-16">
           <H2>Your plan</H2>
           {flagged.length === 0 ? (

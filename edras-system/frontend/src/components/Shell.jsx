@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { LogOut, UserRound } from 'lucide-react';
 import { LogoMark } from './Logo';
+import Dock from './Dock';
 import { WorldPicker } from './ui';
 import { BrainContext } from '../lib/brain';
 import { useBackendMode } from '../lib/backend';
@@ -73,7 +74,6 @@ function AccountMenu({ user, world, setWorld, onOpenProfile, onLogout }) {
 export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, children }) {
   const isPatient = user?.role === 'patient';
   const items = allItems(isPatient);
-  const [scrolled, setScrolled] = useState(false);
   const home = isPatient ? '/app/patient-space' : '/app/dashboard';
   const { pathname } = useLocation();
 
@@ -81,10 +81,6 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
   const setPose = useCallback((p) => { pending.current = { form: 1, ...p }; stage.current?.set(pending.current); }, []);
   const attach = useCallback((h) => { stage.current = h; h?.set(pending.current); }, []);
 
-  useEffect(() => { const on = () => setScrolled(window.scrollY > 24); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
-  // On narrow screens the menu scrolls sideways, so keep the current page in sight.
-  const strip = useRef(null);
-  useEffect(() => { const n = strip.current, a = n?.querySelector('[aria-current="page"]'); if (a) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2 }); }, [pathname, user?.role]);
 
   return (
     <BrainContext.Provider value={setPose}>
@@ -92,22 +88,18 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] s-btn s-btn-main">Skip to content</a>
         <Suspense fallback={null}><BrainStage ref={attach} world={world} parts initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
 
-        <header className={`sticky top-0 z-40 no-print transition-colors duration-300 ${scrolled ? 'app-bar' : ''}`}>
-          <div className="max-w-[90rem] mx-auto px-5 sm:px-10 flex flex-wrap lg:flex-nowrap items-center gap-x-8 pt-2.5 lg:py-0 lg:h-20">
+        <header className="relative z-40 no-print">
+          <div className="max-w-[90rem] mx-auto px-5 sm:px-10 flex items-center h-20">
             <Link to={home} className="flex items-center gap-3 shrink-0" aria-label="EDRAS home"><LogoMark className="w-9 h-9" /><span className="font-semibold text-lg tracking-tight">EDRAS</span></Link>
-            <nav ref={strip} aria-label="Main" className="nav-strip order-last lg:order-none basis-full lg:basis-auto -mx-5 sm:-mx-10 lg:mx-0 px-2 sm:px-7 lg:px-0 flex gap-0.5 lg:gap-1">
-              {items.map(({ id, label }) => (
-                <NavLink key={id} to={`/app/${id}`} className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 min-h-11 inline-flex items-center text-[0.95rem] transition-colors ${isActive ? 'text-ink font-semibold after:absolute after:left-3 after:right-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,var(--w-a),var(--w-b),var(--w-c))]' : 'text-dim hover:text-ink'}`}>{label}</NavLink>
-              ))}
-            </nav>
             <div className="ml-auto"><AccountMenu user={user} world={world} setWorld={setWorld} onOpenProfile={onOpenProfile} onLogout={onLogout} /></div>
           </div>
         </header>
 
-        <main id="main" className="relative z-10 flex-1 pb-24 lg:pb-20">{children}</main>
+        <main id="main" className="relative z-10 flex-1 pb-16">{children}</main>
 
-        <footer className="relative z-10 no-print"><p className="max-w-[90rem] mx-auto px-5 sm:px-10 pb-24 lg:pb-10 text-sm text-dim">EDRAS is a student research project at SRM Institute of Science and Technology. It estimates; it does not diagnose.</p></footer>
+        <footer className="relative z-10 no-print"><p className="max-w-[90rem] mx-auto px-5 sm:px-10 pb-44 text-sm text-dim">EDRAS is a student research project at SRM Institute of Science and Technology. It estimates; it does not diagnose.</p></footer>
 
+        <Dock items={items} />
       </div>
     </BrainContext.Provider>
   );

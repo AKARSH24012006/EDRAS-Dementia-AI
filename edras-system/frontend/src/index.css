@@ -102,11 +102,17 @@ input[type=range].flip::-moz-range-track { background: linear-gradient(90deg, #f
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: var(--w-ink); box-shadow: 0 0 0 6px color-mix(in srgb, var(--w-ink) 18%, transparent), 0 8px 20px rgba(0,0,0,.35); }
 input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--w-ink); box-shadow: 0 0 0 6px color-mix(in srgb, var(--w-ink) 18%, transparent); }
 
-/* ---------- one top menu for every screen; it slides sideways when narrow ---------- */
-.nav-strip { position: relative; overflow-x: auto; scrollbar-width: none; } .nav-strip::-webkit-scrollbar { display: none; }
-
-/* ---------- header once the page has scrolled ---------- */
-.app-bar { background: color-mix(in srgb, var(--p1, var(--w-bg)) 38%, var(--w-solid)); }
+/* ---------- the floating menu ---------- */
+.dock { position: fixed; left: 50%; bottom: 1.5rem; z-index: 40; transform: translateX(-50%); max-width: calc(100vw - 1.5rem); border-radius: 1.75rem; background: linear-gradient(#fff, var(--w-solid)); box-shadow: 0 7px 0 color-mix(in srgb, var(--p1, #6a55c0) 72%, #2b166e), 0 30px 44px -16px rgba(27,18,56,.55); animation: dock-in .9s cubic-bezier(.2,1.5,.4,1) .25s both; }
+:root:not([data-world="pearl"]) .dock { background: var(--w-solid); }
+@keyframes dock-in { from { opacity: 0; transform: translate(-50%, 130%); } to { opacity: 1; transform: translate(-50%, 0); } }
+.dock-scroll { overflow-x: auto; scrollbar-width: none; border-radius: inherit; padding: 0 .75rem; } .dock-scroll::-webkit-scrollbar { display: none; }
+.dock ul { position: relative; display: flex; width: max-content; height: 4.5rem; margin: 0 auto; } .dock canvas { position: absolute; left: 0; bottom: 0; height: 72px; pointer-events: none; }
+.dock-link { display: flex; height: 100%; padding: .95rem .95rem 0; white-space: nowrap; font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; color: var(--w-dim); border-radius: 1.25rem; transition: color .25s ease; } .dock-link:hover, .dock-link[aria-current="page"] { color: var(--w-ink); }
+.dock-link:focus-visible { outline: 3px solid var(--w-b); outline-offset: -5px; } .dock-l { display: inline-block; white-space: pre; transform-origin: 50% 100%; }
+/* hosting badge sits in the bottom right corner; float above it when there isn't room beside it */
+@media (max-width: 1279px) { .dock { bottom: 4.75rem; } } @media (max-width: 860px) { .dock-scroll { mask-image: linear-gradient(90deg, transparent, #000 18px calc(100% - 30px), transparent); } }
+.above-dock { bottom: 10.25rem; } @media (min-width: 1280px) { .above-dock { bottom: 7rem; } }
 
 /* ---------- solid 3D blocks ---------- */
 .block-wrap { perspective: 900px; }
@@ -163,7 +169,7 @@ button.block3d:active { transform: translateY(8px); box-shadow: 0 1px 0 var(--ed
 
 /* ---------- the brain behind the app pages ---------- */
 .app-stage { position: absolute; inset: 0 0 auto 0; height: min(56rem, 100vh); z-index: 0; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
-@media (max-width: 1023px) { .nav-strip { mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 36px), transparent); } .app-stage { margin: 1.5rem auto 0; width: min(100%, 26rem); height: 52.75rem; } }
+@media (max-width: 1023px) { .app-stage { margin: 0 auto; width: min(100%, 26rem); height: 52.75rem; } }
 
 /* ---------- motion ---------- */
 .reveal-words .rw { display: inline-block; opacity: 0; transform: translate3d(0, .55em, 0) rotate(2.5deg); transform-origin: 0 100%; will-change: transform, opacity; transition: opacity .35s ease, transform .35s ease; }
@@ -242,7 +248,7 @@ button.block3d:active { transform: translateY(8px); box-shadow: 0 1px 0 var(--ed
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; }
-  .flip-card { transform: rotateY(180deg); } .caret { display: none; }
+  .dock { animation: none; } .flip-card { transform: rotateY(180deg); } .caret { display: none; }
   .reveal-words .rw, .reveal-block, .pop-l { opacity: 1; transform: none; }
   .gym-word { opacity: 0; } .gym-word:first-child { opacity: 1; animation: none; }
 }
