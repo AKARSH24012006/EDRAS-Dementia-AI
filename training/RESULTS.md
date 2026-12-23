@@ -31,3 +31,20 @@ Deployment: Netlify (frontend) and Render (backend) both redeploy automatically 
 Cross-validation for B was 67.1% / AUC 0.70, so the test shortfall is partly the small test set (26 scans: one scan = 3.8 points).
 
 Conclusion: three model designs (v1, v2, v3) all land at about 50-58% for people aged 60+. Single-slice image models on OASIS-1 have hit the limit of this data. More training on it is not worthwhile; the next gain needs more older, impaired patients (OASIS-3 / ADNI) or full 3D scans. The locked test has now been used to compare three designs, so its numbers carry a little selection bias; a fresh test set should come with new data.
+
+## v4 (23 Dec 2026): OASIS-2, healthy (CDR 0) vs any impairment (CDR > 0), ages 60+
+
+150 people, 373 visits. 45 people (105 visits) were locked away and scored once. Pass rules were fixed before the run.
+
+| Model, on the 45 locked people | AUC | Balanced accuracy | Accuracy | Impaired found | Healthy found |
+|---|---|---|---|---|---|
+| v4 (three brain views combined, chosen by cross-validation, CV AUC 0.709) | 0.742 (95% range 0.60 to 0.86) | 62.4% | 61.9% | 69.4% | 55.4% |
+| v1 (live), up to 16 slices per scan | 0.707 | 68.1% | 69.5% | 46.9% | 89.3% |
+| Raw slices only (information only) | 0.614 | 61.4% | 61.0% | 67.3% | 55.4% |
+| Always "healthy" | 0.500 | 50.0% | 53.3% | 0% | 100% |
+
+Decision: not shipped. Needed AUC >= 0.75 (got 0.742), balanced accuracy >= 70% (got 62.4%), better than v1 in >= 90% of resamples (got 67%). v1 stays live.
+
+- This is a different question from the 4-stage scores above, so the percentages can't be compared with 77.8% or 53.8%.
+- v1 was trained on OASIS-1. Some people may be in both datasets, which would flatter v1 here; the public files don't say.
+- These 45 people are now used up as a test set. Choosing a new threshold or model on them would need a fresh test set.
