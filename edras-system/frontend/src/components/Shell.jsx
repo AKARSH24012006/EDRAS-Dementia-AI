@@ -96,7 +96,7 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
       <div className="story has-backdrop relative min-h-screen flex flex-col overflow-x-clip" data-page={pathname.split('/')[2]}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] s-btn s-btn-main">Skip to content</a>
         <Backdrop page={pathname.split('/')[2]} />
-        <Suspense fallback={null}><BrainStage ref={attach} world={world} parts initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
+        <Suspense fallback={null}><BrainStage ref={attach} world={world} parts initial={{ form: 0.62 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
 
         <header className="relative z-40 no-print">
           <div className="max-w-[90rem] mx-auto px-5 sm:px-10 flex items-center h-20">

@@ -111,6 +111,7 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; bord
 
 /* ---------- assistant: write on the page ---------- */
 .ask { scroll-margin-bottom: 11rem; }
+@media (min-width: 1024px) { .ask-open .display { font-size: min(5rem, 6vw); } }
 @media (min-width: 1024px) and (max-height: 760px) { .ask-open { padding-top: .25rem; } .ask-open .display { font-size: 3.7rem; } .ask-open .lede { margin-top: 1rem; } .ask-open > .mt-10 { margin-top: 1.5rem; } .ask-open > ul { margin-top: .25rem; } .ask-talk { padding-top: 0; } .ask-talk > .mb-14 { margin-bottom: 1.25rem; } .ask-talk .display { padding-top: .5rem; } .ask-talk > .mt-10 { margin-top: 1.25rem; } }
 .ask-text { display: block; width: 100%; padding: 0 0 .1rem .1rem; border: 0; resize: none; overflow: hidden; background: none; color: var(--w-ink); font: inherit; font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.1rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.25; white-space: pre-wrap; overflow-wrap: break-word; caret-color: var(--w-c); }
 .ask-text:focus { outline: none; } .ask-text::placeholder { color: var(--w-dim); opacity: .85; } .ask-mirror { position: absolute; inset: 0 0 auto 0; visibility: hidden; pointer-events: none; }
