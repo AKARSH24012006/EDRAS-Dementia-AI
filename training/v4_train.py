@@ -133,7 +133,11 @@ def main():
             p = 1 - v1.run(None, {v1.get_inputs()[0].name: norm(batch(d["raw"]))})[0][:, 0]
             v1p.append([p[u].mean() for u in use])
         if (i + 1) % 50 == 0: print(f"features {i+1}/{len(demo)} ({time.time()-t0:.0f}s)", flush=True)
-    F = {k: np.stack(v) for k, v in F.items()}; ccs = np.array(ccs); glob_t = np.array(glob_t)
+    F = {k: np.stack(v).astype("f8") for k, v in F.items()}
+    for k, v in F.items():
+        rows = np.where(~np.isfinite(v).all(1))[0]
+        if len(rows): raise SystemExit(f"blank values in {k}: {len(rows)} visits, e.g. {demo.sess[rows[0]]}, largest {np.nanmax(np.abs(v)):.3g}")
+    ccs = np.array(ccs); glob_t = np.array(glob_t)
     print(f"alignment quality (correlation with standard brain): median {np.median(ccs):.2f}, lowest {ccs.min():.2f}, below 0.7: {(ccs < .7).sum()}")
     evaluate(demo, F, glob_t, np.array(v1p) if v1 else None)
 
@@ -141,6 +145,7 @@ def evaluate(demo, F, glob_t, v1p):
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
     from sklearn.decomposition import PCA
+    from sklearn.feature_selection import VarianceThreshold   # near-constant map cells carry nothing and break scaling
     from sklearn.linear_model import LogisticRegression
     from sklearn.model_selection import StratifiedGroupKFold
     from sklearn.metrics import roc_auc_score, balanced_accuracy_score
@@ -152,7 +157,7 @@ def evaluate(demo, F, glob_t, v1p):
     assert not set(sub[te]) & set(sub[dv])
     print(f"dev {len(set(sub[dv]))} people / {dv.sum()} visits | LOCKED {len(test)} people / {te.sum()} visits, {y[te].mean():.0%} impaired")
     def weights(g): return 1 / pd.Series(g).map(pd.Series(g).value_counts()).values      # each person counts once
-    def model(C, n): return make_pipeline(StandardScaler(), PCA(n, random_state=0), LogisticRegression(C=C, class_weight="balanced", max_iter=3000))
+    def model(C, n): return make_pipeline(VarianceThreshold(1e-8), StandardScaler(), PCA(n, random_state=0), LogisticRegression(C=C, class_weight="balanced", max_iter=3000))
     def fit(X, idx):
         n = min(40, len(idx) - 1); best = (-1, None)
         inner = list(StratifiedGroupKFold(FOLDS, shuffle=True, random_state=1).split(X[idx], y[idx], sub[idx]))
