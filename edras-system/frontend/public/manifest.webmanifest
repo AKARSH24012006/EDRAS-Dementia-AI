@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "EDRAS: dementia stage from brain MRI",
+  "short_name": "EDRAS",
+  "description": "A student research project that estimates dementia stage from brain MRI slices. Not a medical device and not a diagnosis.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0717",
+  "theme_color": "#0d0717",
+  "categories": ["medical", "education"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
