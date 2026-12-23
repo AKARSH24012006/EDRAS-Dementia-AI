@@ -7,17 +7,19 @@ import { detectBackend } from './lib/backend';
 import { WORLDS } from './lib/worlds';
 
 // Each app page loads on demand, so the landing page stays small and fast.
-const PAGES = {
-  dashboard: lazy(() => import('./pages/Dashboard')),
-  'scan-analysis': lazy(() => import('./pages/ScanAnalysis')),
-  patients: lazy(() => import('./pages/Patients')),
-  'patient-space': lazy(() => import('./pages/PatientPortal')),
-  'ai-chatbot': lazy(() => import('./pages/AIChatbot')),
-  telehealth: lazy(() => import('./pages/TelehealthRoom')),
-  subscriptions: lazy(() => import('./pages/SubscriptionPlans')),
-  'brain-gym': lazy(() => import('./pages/BrainGym')),
-  'risk-plan': lazy(() => import('./pages/RiskPlan')),
+// Once someone is signed in the rest are fetched quietly, so changing page never waits on the network.
+const LOAD = {
+  dashboard: () => import('./pages/Dashboard'),
+  'scan-analysis': () => import('./pages/ScanAnalysis'),
+  patients: () => import('./pages/Patients'),
+  'patient-space': () => import('./pages/PatientPortal'),
+  'ai-chatbot': () => import('./pages/AIChatbot'),
+  telehealth: () => import('./pages/TelehealthRoom'),
+  subscriptions: () => import('./pages/SubscriptionPlans'),
+  'brain-gym': () => import('./pages/BrainGym'),
+  'risk-plan': () => import('./pages/RiskPlan'),
 };
+const PAGES = Object.fromEntries(Object.entries(LOAD).map(([k, f]) => [k, lazy(f)]));
 const ProfileModal = lazy(() => import('./components/ProfileModal'));
 const AccessDenied = lazy(() => import('./components/AccessDenied'));
 const DOCTOR_ONLY = ['dashboard', 'scan-analysis', 'patients'];
@@ -46,6 +48,14 @@ function AppPage({ session, world, setWorld, onLogout, onUpdateUser }) {
 
   useEffect(() => { document.title = `${item?.label || 'EDRAS'} · EDRAS`; window.scrollTo(0, 0); }, [item]);
 
+  useEffect(() => { const t = setTimeout(() => items.forEach((i) => LOAD[i.id]().catch(() => {})), 1200); return () => clearTimeout(t); }, [items]);
+
+  // Which way are we travelling along the menu? The page, the brain and the ball all follow it.
+  const trip = useRef({ tab, dir: 0 });
+  if (trip.current.tab !== tab) { const at = (id) => items.findIndex((i) => i.id === id); trip.current = { tab, dir: at(tab) >= at(trip.current.tab) ? 1 : -1 }; }
+  const { dir } = trip.current;
+  useEffect(() => { if (dir) window.dispatchEvent(new CustomEvent('edras-tab', { detail: dir })); }, [tab, dir]);
+
   const Page = PAGES[tab];
   if (!Page) return <Navigate to={isPatient ? '/app/patient-space' : '/app/dashboard'} replace />;
   const blocked = isPatient && DOCTOR_ONLY.includes(tab);
@@ -55,7 +65,7 @@ function AppPage({ session, world, setWorld, onLogout, onUpdateUser }) {
       <Suspense fallback={<PageFallback />}>
         {blocked
           ? <AccessDenied onReturnToPatientSpace={() => setActiveTab('patient-space')} onSwitchToDoctorLogin={onLogout} />
-          : <Page key={tab} setActiveTab={setActiveTab} user={user} />}
+          : <div key={tab} className={dir ? 'page-in' : ''} style={{ '--dir': dir }}><Page setActiveTab={setActiveTab} user={user} /></div>}
         {profileOpen && <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} user={user} onUpdateUser={onUpdateUser} />}
       </Suspense>
     </Shell>
