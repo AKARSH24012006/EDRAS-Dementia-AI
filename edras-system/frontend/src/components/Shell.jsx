@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ScanLine, Users, Puzzle, Leaf, MessageCircle, Video, CreditCard, House, LogOut, UserRound, MoreHorizontal, X } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 import { LogoMark } from './Logo';
 import { WorldPicker } from './ui';
 import { BrainContext } from '../lib/brain';
@@ -10,22 +10,22 @@ import { initials } from '../lib/hooks';
 const BrainStage = lazy(() => import('./BrainStage'));
 
 const DOCTOR = [
-  { id: 'dashboard', label: 'Today', icon: LayoutDashboard },
-  { id: 'scan-analysis', label: 'Scan', icon: ScanLine },
-  { id: 'patients', label: 'Patients', icon: Users },
-  { id: 'ai-chatbot', label: 'Assistant', icon: MessageCircle },
-  { id: 'brain-gym', label: 'Brain Gym', icon: Puzzle },
-  { id: 'risk-plan', label: 'Risk Plan', icon: Leaf },
-  { id: 'telehealth', label: 'Telehealth', icon: Video },
-  { id: 'subscriptions', label: 'Plans', icon: CreditCard },
+  { id: 'dashboard', label: 'Today' },
+  { id: 'scan-analysis', label: 'Scan' },
+  { id: 'patients', label: 'Patients' },
+  { id: 'ai-chatbot', label: 'Assistant' },
+  { id: 'brain-gym', label: 'Brain Gym' },
+  { id: 'risk-plan', label: 'Risk Plan' },
+  { id: 'telehealth', label: 'Telehealth' },
+  { id: 'subscriptions', label: 'Plans' },
 ];
 const PATIENT = [
-  { id: 'patient-space', label: 'My Space', icon: House },
-  { id: 'brain-gym', label: 'Brain Gym', icon: Puzzle },
-  { id: 'risk-plan', label: 'Risk Plan', icon: Leaf },
-  { id: 'ai-chatbot', label: 'Assistant', icon: MessageCircle },
-  { id: 'telehealth', label: 'Telehealth', icon: Video },
-  { id: 'subscriptions', label: 'Plans', icon: CreditCard },
+  { id: 'patient-space', label: 'My Space' },
+  { id: 'brain-gym', label: 'Brain Gym' },
+  { id: 'risk-plan', label: 'Risk Plan' },
+  { id: 'ai-chatbot', label: 'Assistant' },
+  { id: 'telehealth', label: 'Telehealth' },
+  { id: 'subscriptions', label: 'Plans' },
 ];
 export const allItems = (isPatient) => (isPatient ? PATIENT : DOCTOR);
 
@@ -73,7 +73,6 @@ function AccountMenu({ user, world, setWorld, onOpenProfile, onLogout }) {
 export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, children }) {
   const isPatient = user?.role === 'patient';
   const items = allItems(isPatient);
-  const [sheet, setSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const home = isPatient ? '/app/patient-space' : '/app/dashboard';
   const { pathname } = useLocation();
@@ -83,7 +82,9 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
   const attach = useCallback((h) => { stage.current = h; h?.set(pending.current); }, []);
 
   useEffect(() => { const on = () => setScrolled(window.scrollY > 24); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
-  useEffect(() => { setSheet(false); }, [pathname]);
+  // On narrow screens the menu scrolls sideways, so keep the current page in sight.
+  const strip = useRef(null);
+  useEffect(() => { const n = strip.current, a = n?.querySelector('[aria-current="page"]'); if (a) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2 }); }, [pathname, user?.role]);
 
   return (
     <BrainContext.Provider value={setPose}>
@@ -92,38 +93,21 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
         <Suspense fallback={null}><BrainStage ref={attach} world={world} parts initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
 
         <header className={`sticky top-0 z-40 no-print transition-colors duration-300 ${scrolled ? 'app-bar' : ''}`}>
-          <div className="max-w-[90rem] mx-auto px-5 sm:px-10 h-20 flex items-center gap-8">
+          <div className="max-w-[90rem] mx-auto px-5 sm:px-10 flex flex-wrap lg:flex-nowrap items-center gap-x-8 pt-2.5 lg:py-0 lg:h-20">
             <Link to={home} className="flex items-center gap-3 shrink-0" aria-label="EDRAS home"><LogoMark className="w-9 h-9" /><span className="font-semibold text-lg tracking-tight">EDRAS</span></Link>
-            <nav aria-label="Main" className="hidden lg:flex gap-1">
+            <nav ref={strip} aria-label="Main" className="nav-strip order-last lg:order-none basis-full lg:basis-auto -mx-5 sm:-mx-10 lg:mx-0 px-2 sm:px-7 lg:px-0 flex gap-0.5 lg:gap-1">
               {items.map(({ id, label }) => (
-                <NavLink key={id} to={`/app/${id}`} className={({ isActive }) => `relative px-3 min-h-11 inline-flex items-center text-[0.95rem] transition-colors ${isActive ? 'text-ink font-semibold after:absolute after:left-3 after:right-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,var(--w-a),var(--w-b),var(--w-c))]' : 'text-dim hover:text-ink'}`}>{label}</NavLink>
+                <NavLink key={id} to={`/app/${id}`} className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 min-h-11 inline-flex items-center text-[0.95rem] transition-colors ${isActive ? 'text-ink font-semibold after:absolute after:left-3 after:right-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-[linear-gradient(90deg,var(--w-a),var(--w-b),var(--w-c))]' : 'text-dim hover:text-ink'}`}>{label}</NavLink>
               ))}
             </nav>
             <div className="ml-auto"><AccountMenu user={user} world={world} setWorld={setWorld} onOpenProfile={onOpenProfile} onLogout={onLogout} /></div>
           </div>
         </header>
 
-        <main id="main" className="relative z-10 flex-1 pb-32 lg:pb-20">{children}</main>
+        <main id="main" className="relative z-10 flex-1 pb-24 lg:pb-20">{children}</main>
 
-        <footer className="relative z-10 no-print hidden lg:block"><p className="max-w-[90rem] mx-auto px-10 pb-10 text-sm text-dim">EDRAS is a student research project at SRM Institute of Science and Technology. It estimates; it does not diagnose.</p></footer>
+        <footer className="relative z-10 no-print"><p className="max-w-[90rem] mx-auto px-5 sm:px-10 pb-24 lg:pb-10 text-sm text-dim">EDRAS is a student research project at SRM Institute of Science and Technology. It estimates; it does not diagnose.</p></footer>
 
-        <nav aria-label="Main" className="lg:hidden fixed bottom-3 inset-x-3 z-40 no-print bg-solid border border-[var(--w-panel-bd)] rounded-[1.75rem] safe-bottom">
-          <ul className="grid grid-cols-5">
-            {items.slice(0, 4).map(({ id, label, icon: Icon }) => (
-              <li key={id}><NavLink to={`/app/${id}`} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 h-16 text-[0.75rem] ${isActive ? 'text-ink font-semibold' : 'text-dim'}`}><Icon className="w-5 h-5" aria-hidden="true" />{label}</NavLink></li>
-            ))}
-            <li><button onClick={() => setSheet(true)} aria-haspopup="dialog" className="w-full flex flex-col items-center justify-center gap-1 h-16 text-[0.75rem] text-dim"><MoreHorizontal className="w-5 h-5" aria-hidden="true" />More</button></li>
-          </ul>
-        </nav>
-        {sheet && (
-          <div className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="All pages">
-            <div className="absolute inset-0 bg-black/65" onClick={() => setSheet(false)} />
-            <div className="absolute bottom-0 inset-x-0 bg-solid rounded-t-[2rem] p-5 pb-8 rise">
-              <div className="flex justify-between items-center mb-2"><p className="display text-2xl px-2">All pages</p><button onClick={() => setSheet(false)} className="s-btn s-btn-text !min-h-11 !w-11 !p-0" aria-label="Close"><X className="w-5 h-5" /></button></div>
-              <ul>{items.map(({ id, label, icon: Icon }) => <li key={id}><NavLink to={`/app/${id}`} className={({ isActive }) => `flex items-center gap-4 px-2 min-h-13 text-lg ${isActive ? 'text-ink font-semibold' : 'text-dim'}`}><Icon className="w-5 h-5" aria-hidden="true" />{label}</NavLink></li>)}</ul>
-            </div>
-          </div>
-        )}
       </div>
     </BrainContext.Provider>
   );

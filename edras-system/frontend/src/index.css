@@ -102,6 +102,9 @@ input[type=range].flip::-moz-range-track { background: linear-gradient(90deg, #f
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: var(--w-ink); box-shadow: 0 0 0 6px color-mix(in srgb, var(--w-ink) 18%, transparent), 0 8px 20px rgba(0,0,0,.35); }
 input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--w-ink); box-shadow: 0 0 0 6px color-mix(in srgb, var(--w-ink) 18%, transparent); }
 
+/* ---------- one top menu for every screen; it slides sideways when narrow ---------- */
+.nav-strip { position: relative; overflow-x: auto; scrollbar-width: none; } .nav-strip::-webkit-scrollbar { display: none; }
+
 /* ---------- header once the page has scrolled ---------- */
 .app-bar { background: color-mix(in srgb, var(--p1, var(--w-bg)) 38%, var(--w-solid)); }
 
@@ -160,6 +163,7 @@ button.block3d:active { transform: translateY(8px); box-shadow: 0 1px 0 var(--ed
 
 /* ---------- the brain behind the app pages ---------- */
 .app-stage { position: absolute; inset: 0 0 auto 0; height: min(56rem, 100vh); z-index: 0; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+@media (max-width: 1023px) { .nav-strip { mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 36px), transparent); } .app-stage { margin: 1.5rem auto 0; width: min(100%, 26rem); height: 52.75rem; } }
 
 /* ---------- motion ---------- */
 .reveal-words .rw { display: inline-block; opacity: 0; transform: translate3d(0, .55em, 0) rotate(2.5deg); transform-origin: 0 100%; will-change: transform, opacity; transition: opacity .35s ease, transform .35s ease; }
