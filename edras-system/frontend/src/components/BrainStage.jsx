@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
 
@@ -197,7 +198,7 @@ const BrainStage = forwardRef(function BrainStage({ world = 'bio', initial, clas
   useEffect(() => {
     if (!ok || !wrap.current) return undefined;
     const el = wrap.current;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr); renderer.setClearColor(0, 0);

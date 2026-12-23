@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { think } from './Lively';
@@ -16,7 +17,7 @@ export default function Dock({ items }) {
 
   useLayoutEffect(() => {
     const ul = list.current, c = cv.current, ctx = c.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     let W = 0, nodes = [], letters = [], raf = 0, last = 0, acc = 0, quiet = 0, first = true;
     const bead = { x: 0, to: 0, v: 0, spin: 0, roll: false }, mouse = { x: 0, on: 0, want: 0 };
 
@@ -41,7 +42,7 @@ export default function Dock({ items }) {
     const step = () => {
       mouse.on += (mouse.want - mouse.on) * 0.09;
       // a soft spring: it gathers speed, coasts, and rocks to a stop
-      const want = (bead.to - bead.x) * 62 - bead.v * 12.5, cap = 5200;
+      const want = (bead.to - bead.x) * 32 - bead.v * 9.2, cap = 2600;
       bead.v += Math.max(-cap, Math.min(cap, want)) * STEP; bead.x += bead.v * STEP; bead.spin += (bead.v * STEP) / R;
       if (bead.roll && Math.abs(bead.to - bead.x) < 1.2 && Math.abs(bead.v) < 14) { bead.roll = false; think(); }
       for (let i = 1; i < nodes.length - 1; i++) { const n = nodes[i]; n.v += ((nodes[i - 1].y + nodes[i + 1].y - 2 * n.y) * 2600 + (dip(i * GAP) - n.y) * 900 - n.v * 9) * STEP; }
@@ -66,7 +67,7 @@ export default function Dock({ items }) {
       raf = 0; acc = Math.min(0.05, acc + (now - last) / 1000); last = now;
       while (acc >= STEP) { step(); acc -= STEP; }
       draw();
-      const speed = Math.min(1, Math.abs(bead.v) / 260);
+      const speed = Math.min(1, Math.abs(bead.v) / 150);
       for (const l of letters) {
         const m = mouse.on * Math.exp(-(((l.x - mouse.x) / 30) ** 2)), q = speed * Math.exp(-(((l.x - bead.x) / 22) ** 2)); // letters hop as the ball rolls under them
         const wob = nodes.length ? at(l.x) * 0.35 : 0; // the words ride the string a little

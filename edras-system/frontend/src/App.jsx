@@ -5,6 +5,7 @@ import Landing from './pages/Landing';
 import Login from './pages/Login';
 import { detectBackend } from './lib/backend';
 import { WORLDS } from './lib/worlds';
+import { deviceWantsLess, motionChoice, setMotion } from './lib/motion';
 
 // Each app page loads on demand, so the landing page stays small and fast.
 // Once someone is signed in the rest are fetched quietly, so changing page never waits on the network.
@@ -72,6 +73,14 @@ function AppPage({ session, world, setWorld, onLogout, onUpdateUser }) {
   );
 }
 
+// Some devices ask every site for less motion, often without the owner knowing. Say so once, and let them choose.
+function MotionAsk() {
+  const [show, setShow] = useState(() => deviceWantsLess() && !motionChoice());
+  if (!show) return null;
+  const keep = () => { try { localStorage.setItem('edras_motion', 'off'); } catch { /* private mode */ } setShow(false); };
+  return <aside className="motion-ask no-print" aria-label="Animations"><p>Your device has animations turned off.</p><span className="flex gap-1"><button onClick={() => setMotion(true)}>Turn on here</button><button onClick={keep}>Keep off</button></span></aside>;
+}
+
 function useStoredWorld(key, fallback) {
   const [w, setW] = useState(() => { try { const v = localStorage.getItem(key); return WORLDS[v] ? v : fallback; } catch { return fallback; } });
   useEffect(() => { try { localStorage.setItem(key, w); } catch { /* private mode */ } }, [key, w]);
@@ -120,7 +129,8 @@ export default function App() {
   const back = location.state?.from;
   const afterSignIn = back && back.startsWith('/app/') && !(session.user?.role === 'patient' && /\/app\/(dashboard|scan-analysis|patients)$/.test(back)) ? back : home;
 
-  return (
+  return (<>
+    <MotionAsk />
     <Routes>
       <Route path="/" element={<Landing signedIn={signedIn} appHome={home} world={landingWorld} setWorld={setLandingWorld} />} />
       <Route path="/signin" element={signedIn ? <Navigate to={afterSignIn} replace /> : <Login onLoginSuccess={handleLoginSuccess} world={appWorld} setWorld={setAppWorld} />} />
@@ -130,5 +140,5 @@ export default function App() {
         : signedOut.current ? <Navigate to="/" replace /> : <Navigate to="/signin" replace state={{ from: location.pathname }} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-  );
+  </>);
 }

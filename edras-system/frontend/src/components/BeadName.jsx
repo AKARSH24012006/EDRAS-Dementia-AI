@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { useEffect, useRef } from 'react';
 
 const RAMP = [[8, 116, 156], [75, 47, 214], [176, 32, 140]]; // teal → violet → magenta, front to back of the brain
@@ -9,7 +10,7 @@ export default function BeadName({ hello, name, title }) {
   const box = useRef(null), cv = useRef(null);
   useEffect(() => {
     const el = box.current, c = cv.current, ctx = c.getContext('2d'), PAD = 48;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     let beads = [], raf = 0, r = 4, W = 0, H = 0, dead = false, last = 0, born = 0, width = 0, first = true;
     const sprites = [], mouse = { x: -1e4, y: -1e4, v: 0 };
     const dpr = Math.min(2, window.devicePixelRatio || 1);

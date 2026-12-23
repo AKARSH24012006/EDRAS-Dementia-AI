@@ -1,3 +1,4 @@
+import { lessMotion } from '../lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Mic, Square, Volume2 } from 'lucide-react';
 import { http, isNetworkError, markOffline, serverMessage } from '../lib/backend';
@@ -24,7 +25,7 @@ export default function AIChatbot() {
   useBrain(empty ? { spin: listening ? 0.008 : 0.002 } : { x: 0.66, scale: 0.55, opacity: 1, spin: loading ? 0.014 : 0.002 }, empty ? {} : { opacity: 0 });
 
   useEffect(() => () => { window.speechSynthesis?.cancel(); rec.current?.stop(); }, []);
-  useEffect(() => { if (!empty) end.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end' }); }, [messages, loading, empty]);
+  useEffect(() => { if (!empty) end.current?.scrollIntoView({ behavior: lessMotion() ? 'auto' : 'smooth', block: 'end' }); }, [messages, loading, empty]);
 
   const listen = () => {
     if (listening) { rec.current?.stop(); return; }

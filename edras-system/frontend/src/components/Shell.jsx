@@ -2,7 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom';
 import { LogOut, UserRound } from 'lucide-react';
 import { LogoMark } from './Logo';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+import Backdrop from './Backdrop';
 import Dock from './Dock';
+import { lessMotion, setMotion } from '../lib/motion';
 import { WorldPicker } from './ui';
 import { BrainContext } from '../lib/brain';
 import { useBackendMode } from '../lib/backend';
@@ -63,6 +67,7 @@ function AccountMenu({ user, world, setWorld, onOpenProfile, onLogout }) {
           <div className="px-3 pt-2 pb-3"><p className="font-semibold truncate">{user?.full_name}</p><p className="text-sm text-dim truncate">{user?.role === 'patient' ? 'Patient account' : 'Clinician account'}</p></div>
           <button onClick={() => { setOpen(false); onOpenProfile(); }} className={row}><UserRound className="w-4 h-4" />Edit profile</button>
           <button onClick={onLogout} className={row}><LogOut className="w-4 h-4" />Sign out</button>
+          <button role="switch" aria-checked={!lessMotion()} onClick={() => setMotion(lessMotion())} className={`${row} justify-between`}><span>Animations</span><span className="toggle" aria-hidden="true" /></button>
           <div className="mt-2 px-3 pt-3 pb-1 border-t border-line flex items-center justify-between"><span className="text-sm text-dim">Colours</span><WorldPicker world={world} setWorld={setWorld} /></div>
           <div className="px-3 pb-2 pt-1"><BackendStatus /></div>
         </div>
@@ -76,6 +81,10 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
   const items = allItems(isPatient);
   const home = isPatient ? '/app/patient-space' : '/app/dashboard';
   const { pathname } = useLocation();
+  // Glide instead of stepping with the wheel, and always open a new page at its top.
+  const glide = useRef(null);
+  useEffect(() => { if (lessMotion()) return undefined; const l = new Lenis({ autoRaf: true, lerp: 0.1, respectReducedMotion: false, prevent: (n) => !!n.closest?.('[role=dialog]') }); glide.current = l; return () => { l.destroy(); glide.current = null; }; }, []);
+  useEffect(() => { glide.current?.scrollTo(0, { immediate: true, force: true }); }, [pathname]);
 
   const stage = useRef(null), pending = useRef({ opacity: 0 });
   const setPose = useCallback((p) => { pending.current = { form: 1, ...p }; stage.current?.set(pending.current); }, []);
@@ -84,8 +93,9 @@ export default function Shell({ user, world, setWorld, onLogout, onOpenProfile, 
 
   return (
     <BrainContext.Provider value={setPose}>
-      <div className="story relative min-h-screen flex flex-col overflow-x-clip" data-page={pathname.split('/')[2]}>
+      <div className="story has-backdrop relative min-h-screen flex flex-col overflow-x-clip" data-page={pathname.split('/')[2]}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] s-btn s-btn-main">Skip to content</a>
+        <Backdrop page={pathname.split('/')[2]} />
         <Suspense fallback={null}><BrainStage ref={attach} world={world} parts initial={{ form: 0 }} className="app-stage" label="A 3D brain that reacts to what you do on this page. Drag to turn it." /></Suspense>
 
         <header className="relative z-40 no-print">
