@@ -42,10 +42,16 @@ def prep(job):
             s = a[:, k, :].T; s = (s - s.min()) / max(np.ptp(s), 1e-6) * 255
             sl.append(cv2.resize(cv2.resize(s, (496, 248)), (224, 224), interpolation=cv2.INTER_AREA).astype("u1"))
         t1 = ants.image_read(f"{WORK}/{sess}_t1.nii.gz"); m = ants.image_read(mask_path)
-        n4 = ants.n4_bias_field_correction(t1, mask=m, shrink_factor=4, convergence={"iters": [30, 30], "tol": 1e-6})
-        brain = n4 * m
-        mni = ants.image_read(f"{WORK}/mni2.nii.gz"); mni1 = ants.image_read(f"{WORK}/mni15.nii.gz")
-        reg = ants.registration(mni, brain, type_of_transform="Affine", random_seed=1)
+        # brightness correction and alignment are estimated on a cropped 3 mm copy (about 5x faster), then applied to the full scan
+        ix = np.where(m.numpy() > 0); lo = [int(max(0, i.min() - 6)) for i in ix]; hi = [int(min(n, i.max() + 7)) for i, n in zip(ix, m.shape)]
+        t1, m = ants.crop_indices(t1, lo, hi), ants.crop_indices(m, lo, hi); mm3 = (3, 3, 3)
+        bias = ants.n4_bias_field_correction(ants.resample_image(t1, mm3, False, 0), mask=ants.resample_image(m, mm3, False, 1), shrink_factor=2,
+                                             convergence={"iters": [30, 30], "tol": 1e-6}, return_bias_field=True)
+        bf = ants.resample_image_to_target(bias, t1, "linear").numpy()
+        brain = t1.new_image_like((t1.numpy() / np.where(bf > 1e-3, bf, 1) * (m.numpy() > 0)).astype("f4"))
+        mni1 = ants.image_read(f"{WORK}/mni15.nii.gz")
+        reg = ants.registration(ants.resample_image(ants.image_read(f"{WORK}/mni2.nii.gz"), mm3, False, 0), ants.resample_image(brain, mm3, False, 0),
+                                type_of_transform="Affine", random_seed=1, aff_iterations=(500, 250, 100), aff_shrink_factors=(4, 2, 1), aff_smoothing_sigmas=(2, 1, 0))
         w = ants.apply_transforms(mni1, brain, reg["fwdtransforms"])
         mw = ants.apply_transforms(mni1, m, reg["fwdtransforms"], interpolator="nearestNeighbor").numpy() > 0
         v = w.numpy(); hi = np.percentile(v[mw], 99); v = np.clip(v / hi, 0, 1.2)
