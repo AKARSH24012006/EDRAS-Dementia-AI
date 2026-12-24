@@ -28,6 +28,12 @@ def raw_volume(hdr):
     im = im.as_reoriented(nib.orientations.ornt_transform(nib.io_orientation(im.affine), nib.orientations.axcodes2ornt("ASL")))
     return im
 
+def test_people(demo):
+    rng = np.random.default_rng(SEED); pl = demo.groupby("sub").y.max(); test = set()
+    for lab in (0, 1):
+        pts = np.array(sorted(pl[pl == lab].index)); test |= set(rng.permutation(pts)[:round(N_TEST * (pl == lab).mean())])
+    return test
+
 def prep(job):
     """One visit -> raw axial slices (as v1 saw them) + brain volume aligned to MNI."""
     sess, hdr, mask_path = job
@@ -76,8 +82,9 @@ def tissue(d):
         feats.append(f[:s[0], :s[1], :s[2]].reshape(s[0]//8, 8, s[1]//8, 8, s[2]//8, 8).mean((1, 3, 5)).ravel())
     return np.concatenate(feats), p.mean(0)
 
-def main():
-    import cv2, torch, torchvision, onnxruntime as ort
+def prepare():
+    """Brain extraction and alignment for every visit; finished visits are kept, so a rerun carries on."""
+    import torch
     from nilearn.datasets import load_mni152_template
     from nilearn.image import resample_img
     torch.set_num_threads(os.cpu_count() or 2)
@@ -108,8 +115,11 @@ def main():
             if e: bad[s] = e
             if i % 20 == 0 or i == len(jobs): print(f"aligned {i}/{len(jobs)} ({time.time()-t0:.0f}s) failed {len(bad)}", flush=True)
     if bad: print("first failure:", next(iter(bad.values())))
-    demo = demo[~demo.sess.isin(bad)].reset_index(drop=True)
+    return demo[~demo.sess.isin(bad)].reset_index(drop=True)
 
+def main():
+    import cv2, torch, torchvision, onnxruntime as ort
+    demo = prepare()
     # 3. features
     net = torchvision.models.efficientnet_b0(weights=None if TEST_MODE else "IMAGENET1K_V1").eval(); net.classifier = torch.nn.Identity()
     v1 = ort.InferenceSession(V1, providers=["CPUExecutionProvider"]) if os.path.exists(V1) else None
@@ -152,9 +162,7 @@ def evaluate(demo, F, glob_t, v1p):
     from sklearn.model_selection import StratifiedGroupKFold
     from sklearn.metrics import roc_auc_score, balanced_accuracy_score
     y, sub = demo.y.values, demo["sub"].values
-    rng = np.random.default_rng(SEED); pl = demo.groupby("sub").y.max(); test = set()
-    for lab in (0, 1):
-        pts = np.array(sorted(pl[pl == lab].index)); test |= set(rng.permutation(pts)[:round(N_TEST * (pl == lab).mean())])
+    test = test_people(demo)
     te = demo["sub"].isin(test).values; dv = ~te
     assert not set(sub[te]) & set(sub[dv])
     print(f"dev {len(set(sub[dv]))} people / {dv.sum()} visits | LOCKED {len(test)} people / {te.sum()} visits, {y[te].mean():.0%} impaired")
