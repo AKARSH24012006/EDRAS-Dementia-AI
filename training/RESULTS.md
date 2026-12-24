@@ -48,3 +48,29 @@ Decision: not shipped. Needed AUC >= 0.75 (got 0.742), balanced accuracy >= 70% 
 - This is a different question from the 4-stage scores above, so the percentages can't be compared with 77.8% or 53.8%.
 - v1 was trained on OASIS-1. Some people may be in both datasets, which would flatter v1 here; the public files don't say.
 - These 45 people are now used up as a test set. Choosing a new threshold or model on them would need a fresh test set.
+
+## v5 (24 Dec 2026): measured hippocampus, ventricles and brain tissue, OASIS-2, healthy vs any impairment
+
+Same 105 development and 45 test people as v4. Rules were fixed before the run. All 373 visits were measured.
+
+| Cross-validation, 105 development people | AUC | Balanced accuracy |
+|---|---|---|
+| hippo (hippocampus / head size, age, sex) | 0.798 | 75.9% |
+| volumes (+ ventricles, tissue) | 0.785 | 75.0% |
+| volumes_v1 (+ v1's score), chosen | 0.835 | 82.7% |
+| volumes_v1 + MMSE, information only | 0.897 | 83.0% |
+| v1 alone (live) | 0.831 | - |
+
+| 45 test people (second look, already used once for v4) | AUC | Balanced accuracy | Accuracy | Impaired found | Healthy found |
+|---|---|---|---|---|---|
+| volumes_v1 | 0.754 (95% range 0.61 to 0.88) | 70.8% | 71.4% | 61.2% | 80.4% |
+| volumes_v1 + MMSE, information only | 0.887 | 82.5% | 82.9% | 77.6% | 87.5% |
+| v1 (live) | 0.707 | 68.1% | 69.5% | 46.9% | 89.3% |
+
+Decision: not shipped. AUC (0.754 >= 0.75) and balanced accuracy (70.8% >= 70%) passed; "beats v1 in >= 90% of resamples" failed (86%).
+
+- MMSE is part of how impairment is judged, so scores that use it are partly circular.
+- v1 scores 0.831 on the development people but 0.707 on the test people. One possible reason is that v1 saw some of these people in OASIS-1 training.
+  That would also flatter volumes_v1. The hippo model never used v1, so it is the cleaner result.
+- Next check: the hippo model, unchanged, on OASIS-1 people aged 60+, leaving out anyone who may also be in OASIS-2.
+  Models that use v1's score can only be tested on v1's 53 held-out OASIS-1 people, because v1 trained on the rest.
